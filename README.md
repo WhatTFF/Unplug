@@ -44,18 +44,18 @@ The difference from apps like this that you hate: it doesn't delete anything, an
   <a href="docs/screenshots/dashboard.png"><img src="docs/screenshots/dashboard.png" width="180" alt="Dashboard"></a>
   <a href="docs/screenshots/lock-screen-countdown.png"><img src="docs/screenshots/lock-screen-countdown.png" width="180" alt="Lock screen, five-second countdown"></a>
   <a href="docs/screenshots/lock-screen-options.png"><img src="docs/screenshots/lock-screen-options.png" width="180" alt="Lock screen, wait or type"></a>
-  <a href="docs/screenshots/open-gate.png"><img src="docs/screenshots/open-gate.png" width="180" alt="Open gate"></a>
-</p>
-
-<p align="center">
-  <a href="docs/screenshots/writing-challenge.png"><img src="docs/screenshots/writing-challenge.png" width="180" alt="50-word writing challenge"></a>
-  <a href="docs/screenshots/break-reminder.png"><img src="docs/screenshots/break-reminder.png" width="180" alt="Break reminder"></a>
   <a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" width="180" alt="Settings"></a>
 </p>
 
-Dashboard, the lock screen before and after its five-second hold, the open gate,
-the 50-word challenge, the break reminder and the settings page. The last one is
-a full-page capture, so it runs about twice the height of the others on purpose —
+<p align="center">
+  <a href="docs/screenshots/open-gate.png"><img src="docs/screenshots/open-gate.png" width="180" alt="Open gate"></a>
+  <a href="docs/screenshots/writing-challenge.png"><img src="docs/screenshots/writing-challenge.png" width="180" alt="50-word writing challenge"></a>
+  <a href="docs/screenshots/break-reminder.png"><img src="docs/screenshots/break-reminder.png" width="180" alt="Break reminder"></a>
+</p>
+
+Dashboard, the lock screen before and after its five-second hold, the settings
+page, the open gate, the 50-word challenge and the break reminder. Settings is a
+full-page capture and runs about twice the height of the others on purpose —
 **[click it](docs/screenshots/settings.png)** for the readable size.
 
 **[The gallery page](docs/SCREENSHOTS.md)** has every shot at full resolution.
