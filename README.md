@@ -41,15 +41,15 @@ The difference from apps like this that you hate: it doesn't delete anything, an
 ## See it
 
 <p align="center">
-  <a href="docs/SCREENSHOTS.md">
-    <img src="docs/screenshots/coming-soon.svg" width="200" alt="Screenshots coming soon">
-  </a>
+  <a href="docs/screenshots/dashboard.png"><img src="docs/screenshots/dashboard.png" width="180" alt="Dashboard"></a>
+  <a href="docs/screenshots/lock-screen-countdown.png"><img src="docs/screenshots/lock-screen-countdown.png" width="180" alt="Lock screen, five-second countdown"></a>
+  <a href="docs/screenshots/lock-screen-options.png"><img src="docs/screenshots/lock-screen-options.png" width="180" alt="Lock screen, wait or type"></a>
+  <a href="docs/screenshots/open-gate.png"><img src="docs/screenshots/open-gate.png" width="180" alt="Open gate"></a>
 </p>
 
-Screenshots and short GIFs of the dashboard, lock screen, wait timer, open gate
-and settings are being captured on a real device. **[The gallery page](docs/SCREENSHOTS.md)**
-lists every screen and names the file each one will use — it fills in as they
-land.
+Captured on a real device against 2.3.0. **[The gallery page](docs/SCREENSHOTS.md)**
+has the rest — the 50-word challenge, the break reminder and the locked settings
+page — and names the few still to be shot.
 
 ---
 
