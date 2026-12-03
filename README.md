@@ -43,15 +43,15 @@ The difference from apps like this that you hate: it doesn't delete anything, an
 <div align="center">
 <table>
   <tr>
-    <td valign="top"><a href="docs/screenshots/dashboard.png"><img src="docs/screenshots/dashboard.png" width="134" alt="Dashboard"></a></td>
-    <td valign="top"><a href="docs/screenshots/lock-screen-countdown.png"><img src="docs/screenshots/lock-screen-countdown.png" width="134" alt="Lock screen, five-second countdown"></a></td>
-    <td valign="top"><a href="docs/screenshots/lock-screen-options.png"><img src="docs/screenshots/lock-screen-options.png" width="134" alt="Lock screen, wait or type"></a></td>
-    <td rowspan="2" valign="top"><a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" width="150" alt="Settings"></a></td>
+    <td valign="top"><a href="docs/screenshots/dashboard.png"><img src="docs/screenshots/dashboard.png" width="161" alt="Dashboard"></a></td>
+    <td valign="top"><a href="docs/screenshots/lock-screen-countdown.png"><img src="docs/screenshots/lock-screen-countdown.png" width="161" alt="Lock screen, five-second countdown"></a></td>
+    <td valign="top"><a href="docs/screenshots/lock-screen-options.png"><img src="docs/screenshots/lock-screen-options.png" width="161" alt="Lock screen, wait or type"></a></td>
+    <td rowspan="2" valign="top"><a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" width="180" alt="Settings"></a></td>
   </tr>
   <tr>
-    <td valign="top"><a href="docs/screenshots/open-gate.png"><img src="docs/screenshots/open-gate.png" width="134" alt="Open gate"></a></td>
-    <td valign="top"><a href="docs/screenshots/writing-challenge.png"><img src="docs/screenshots/writing-challenge.png" width="134" alt="50-word writing challenge"></a></td>
-    <td valign="top"><a href="docs/screenshots/break-reminder.png"><img src="docs/screenshots/break-reminder.png" width="134" alt="Break reminder"></a></td>
+    <td valign="top"><a href="docs/screenshots/open-gate.png"><img src="docs/screenshots/open-gate.png" width="161" alt="Open gate"></a></td>
+    <td valign="top"><a href="docs/screenshots/writing-challenge.png"><img src="docs/screenshots/writing-challenge.png" width="161" alt="50-word writing challenge"></a></td>
+    <td valign="top"><a href="docs/screenshots/break-reminder.png"><img src="docs/screenshots/break-reminder.png" width="161" alt="Break reminder"></a></td>
   </tr>
 </table>
 </div>
