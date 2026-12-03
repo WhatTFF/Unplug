@@ -40,23 +40,27 @@ The difference from apps like this that you hate: it doesn't delete anything, an
 
 ## See it
 
-<p align="center">
-  <a href="docs/screenshots/dashboard.png"><img src="docs/screenshots/dashboard.png" width="180" alt="Dashboard"></a>
-  <a href="docs/screenshots/lock-screen-countdown.png"><img src="docs/screenshots/lock-screen-countdown.png" width="180" alt="Lock screen, five-second countdown"></a>
-  <a href="docs/screenshots/lock-screen-options.png"><img src="docs/screenshots/lock-screen-options.png" width="180" alt="Lock screen, wait or type"></a>
-  <a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" width="180" alt="Settings"></a>
-</p>
+<div align="center">
+<table>
+  <tr>
+    <td valign="top"><a href="docs/screenshots/dashboard.png"><img src="docs/screenshots/dashboard.png" width="134" alt="Dashboard"></a></td>
+    <td valign="top"><a href="docs/screenshots/lock-screen-countdown.png"><img src="docs/screenshots/lock-screen-countdown.png" width="134" alt="Lock screen, five-second countdown"></a></td>
+    <td valign="top"><a href="docs/screenshots/lock-screen-options.png"><img src="docs/screenshots/lock-screen-options.png" width="134" alt="Lock screen, wait or type"></a></td>
+    <td rowspan="2" valign="top"><a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" width="150" alt="Settings"></a></td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="docs/screenshots/open-gate.png"><img src="docs/screenshots/open-gate.png" width="134" alt="Open gate"></a></td>
+    <td valign="top"><a href="docs/screenshots/writing-challenge.png"><img src="docs/screenshots/writing-challenge.png" width="134" alt="50-word writing challenge"></a></td>
+    <td valign="top"><a href="docs/screenshots/break-reminder.png"><img src="docs/screenshots/break-reminder.png" width="134" alt="Break reminder"></a></td>
+  </tr>
+</table>
+</div>
 
-<p align="center">
-  <a href="docs/screenshots/open-gate.png"><img src="docs/screenshots/open-gate.png" width="180" alt="Open gate"></a>
-  <a href="docs/screenshots/writing-challenge.png"><img src="docs/screenshots/writing-challenge.png" width="180" alt="50-word writing challenge"></a>
-  <a href="docs/screenshots/break-reminder.png"><img src="docs/screenshots/break-reminder.png" width="180" alt="Break reminder"></a>
-</p>
-
-Dashboard, the lock screen before and after its five-second hold, the settings
-page, the open gate, the 50-word challenge and the break reminder. Settings is a
-full-page capture and runs about twice the height of the others on purpose —
-**[click it](docs/screenshots/settings.png)** for the readable size.
+Dashboard, the lock screen before and after its five-second hold, the open gate,
+the 50-word challenge and the break reminder on the left; the settings page on
+the right. Settings is a full-page capture, about twice the height of the
+others, so the six screens stack two-deep beside it — **[click it](docs/screenshots/settings.png)**
+for the readable size.
 
 **[The gallery page](docs/SCREENSHOTS.md)** has every shot at full resolution.
 
