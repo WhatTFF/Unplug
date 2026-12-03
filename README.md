@@ -70,7 +70,8 @@ for the readable size.
 ## Install it
 
 There's no Play Store listing. Get the APK from the
-[releases page](https://github.com/WhatTFF/Unplug/releases/latest) and install it.
+[releases page](https://github.com/WhatTFF/Unplug/releases/latest), or install it from the
+[Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=unplug).
 
 **2.3.0 is the current release, and the banner will offer it.** It adds per-group time alerts — a notification when a group has 15 minutes or 50% of its limit left, or whatever you pick — and stops the open gate reopening in a loop when a search bar or keyboard appears. Everything from 2.2.9 is included.
 
