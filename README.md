@@ -13,6 +13,9 @@
   <a href="https://github.com/WhatTFF/Unplug/releases/latest">
     <img src="https://img.shields.io/badge/Download-APK-brightgreen?style=for-the-badge&logo=android" alt="Download APK">
   </a>
+  <a href="https://whattff.github.io/Unplug/">
+    <img src="https://img.shields.io/badge/Website-whattff.github.io%2FUnplug-blue?style=for-the-badge" alt="Website">
+  </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge&logo=gnu" alt="License: GPL-3.0">
   </a>

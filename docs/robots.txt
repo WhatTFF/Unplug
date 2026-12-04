@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://whattff.github.io/Unplug/sitemap.xml

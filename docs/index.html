@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unplug — take back your time</title>
+<meta name="description" content="A daily screen-time limit that actually holds. When the time is gone you wait it out or type your way through. Blocks the tab, not the app. Free, open source, everything on your phone.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Unplug — take back your time">
+<meta property="og:description" content="A daily screen-time limit that actually holds. Free, open source, all local.">
+<meta property="og:image" content="https://whattff.github.io/Unplug/screenshots/dashboard.png">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://whattff.github.io/Unplug/">
+<link rel="icon" href="ic_launcher.png">
+<style>
+  :root {
+    --bg: #000;
+    --panel: #131316;
+    --panel-2: #1b1b1f;
+    --line: #26262b;
+    --text: #f5f5f7;
+    --muted: #9a9aa2;
+    --muted-2: #8a8a94;
+    --blue: #0a84ff;
+    --red: #ff3b30;
+    --green: #30d158;
+    --radius: 16px;
+    --max: 1040px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  p a, li a, td a, dd a, summary a { text-decoration: underline; text-decoration-color: rgba(10,132,255,0.45); text-underline-offset: 2px; }
+  p a:hover, li a:hover, td a:hover, summary a:hover { text-decoration-color: currentColor; }
+  img { max-width: 100%; height: auto; }
+  .wrap { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 20px; }
+  h1, h2, h3 { line-height: 1.2; letter-spacing: -0.02em; margin: 0; }
+  h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); font-weight: 800; }
+  h2 { font-size: clamp(1.5rem, 3.4vw, 2rem); font-weight: 700; }
+  h3 { font-size: 1.05rem; font-weight: 700; }
+  p { margin: 0 0 1rem; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; background: var(--panel-2); padding: 0.15em 0.4em; border-radius: 6px; }
+
+  /* header */
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(0,0,0,0.72);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav { display: flex; align-items: center; gap: 18px; height: 58px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--text); }
+  .brand img { width: 26px; height: 26px; border-radius: 7px; }
+  .nav-links { margin-left: auto; display: flex; gap: 18px; font-size: 0.92rem; }
+  .nav-links a { color: var(--muted); }
+  .nav-links a:hover { color: var(--text); text-decoration: none; }
+  @media (max-width: 640px) { .nav-links .hide-sm { display: none; } }
+
+  /* hero */
+  .hero { padding: 64px 0 40px; text-align: center; }
+  .hero img.icon {
+    width: 104px; height: 104px; border-radius: 24px;
+    box-shadow: 0 18px 50px rgba(10,132,255,0.22);
+  }
+  .hero h1 { margin: 22px 0 12px; }
+  .hero .tag { font-size: clamp(1.05rem, 2.4vw, 1.35rem); color: #dcdce2; max-width: 48ch; margin: 0 auto 10px; }
+  .hero .sub { color: var(--muted); max-width: 62ch; margin: 0 auto 28px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 13px 22px; border-radius: 12px; font-weight: 600;
+    border: 1px solid transparent; transition: transform 0.12s ease, background 0.12s ease;
+  }
+  .btn:hover { text-decoration: none; transform: translateY(-1px); }
+  .btn-primary { background: #0071e3; color: #fff; }
+  .btn-primary:hover { background: #1a80f0; }
+  .btn-ghost { background: var(--panel-2); color: var(--text); border-color: var(--line); }
+  .btn-ghost:hover { background: #232329; }
+  .meta { margin-top: 22px; color: var(--muted-2); font-size: 0.9rem; display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; }
+  .meta span::before { content: "·"; margin-right: 18px; color: #3a3a42; }
+  .meta span:first-child::before { content: none; margin: 0; }
+  .version { color: var(--green); }
+
+  /* sections */
+  section { padding: 56px 0; border-top: 1px solid var(--line); }
+  .eyebrow { color: var(--muted-2); text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.74rem; font-weight: 700; margin-bottom: 10px; }
+  .lede { color: var(--muted); max-width: 68ch; }
+  .lede strong { color: var(--text); font-weight: 600; }
+
+  /* shots */
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr) 1.12fr; gap: 14px; margin-top: 26px; align-items: start; }
+  .shots a { display: block; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--panel); }
+  .shots a:hover { border-color: #3b3b45; text-decoration: none; }
+  .shots img { display: block; width: 100%; }
+  .shots .cap { display: block; padding: 9px 12px; font-size: 0.82rem; color: var(--muted); }
+  .shots a.tall { grid-column: 4; grid-row: 1 / span 2; }
+  @media (max-width: 720px) {
+    .shots { grid-template-columns: repeat(2, 1fr); }
+    .shots a.tall { grid-column: auto; grid-row: auto; }
+  }
+
+  /* cards */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 26px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+  .card p { color: var(--muted); margin: 8px 0 0; font-size: 0.94rem; }
+  .card .ico { display: block; margin-bottom: 10px; color: var(--blue); }
+  .card .ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .card .ico.red { color: var(--red); }
+  .card .ico.green { color: var(--green); }
+  .card .ico.yellow { color: #ffd60a; }
+
+  /* table */
+  .tbl { width: 100%; border-collapse: collapse; margin: 22px 0 0; font-size: 0.94rem; }
+  .tbl th, .tbl td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .tbl th { color: var(--muted); font-weight: 600; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; }
+  .tbl td { color: #d6d6dd; }
+  .tbl tr:last-child td { border-bottom: 0; }
+  .tbl-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+
+  /* steps */
+  ol.steps { margin: 24px 0 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 14px; }
+  ol.steps li {
+    counter-increment: step; position: relative; padding-left: 52px; color: var(--muted); min-height: 36px;
+  }
+  ol.steps li::before {
+    content: counter(step); position: absolute; left: 0; top: 0;
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--panel-2); border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.9rem; color: var(--text);
+  }
+  ol.steps li strong { color: var(--text); }
+
+  /* callouts */
+  .note { border-left: 3px solid var(--red); background: #17090a; padding: 16px 18px; border-radius: 0 12px 12px 0; margin: 22px 0; }
+  .note.warn { border-left-color: #ffd60a; background: #16130a; }
+  .note.blue { border-left-color: var(--blue); background: #06121f; }
+  .note p { margin: 0; color: #d6d6dd; font-size: 0.95rem; }
+  .note p + p { margin-top: 10px; }
+  .note strong { color: #fff; }
+
+  /* details */
+  details { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 14px 18px; margin-top: 12px; }
+  details summary { cursor: pointer; font-weight: 600; color: var(--text); }
+  details summary::marker { color: var(--muted-2); }
+  details p, details ul { color: var(--muted); margin: 12px 0 0; font-size: 0.94rem; }
+  details ul { padding-left: 20px; }
+
+  /* footer */
+  footer { border-top: 1px solid var(--line); padding: 40px 0 60px; color: var(--muted-2); font-size: 0.9rem; }
+  footer .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 26px; }
+  footer h3 { color: var(--text); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 10px; }
+  footer a { color: var(--muted); display: block; padding: 3px 0; }
+  footer a:hover { color: var(--text); text-decoration: none; }
+  .copyright { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 0.82rem; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top"><img src="ic_launcher.png" alt=""> Unplug</a>
+    <nav class="nav-links">
+      <a href="#shots">Screenshots</a>
+      <a href="#how" class="hide-sm">How it works</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/WhatTFF/Unplug" class="hide-sm">Source</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <div class="wrap hero">
+    <img class="icon" src="ic_launcher.png" alt="Unplug icon" width="104" height="104">
+    <h1>Take back your time.<br>One mindful decision at a time.</h1>
+    <p class="tag">A daily screen-time limit that actually holds — and a way through it that you have to mean.</p>
+    <p class="sub">
+      When your time is gone you either wait it out or type your way back in. Both are
+      deliberately a little annoying. That's the feature. And it blocks the <em>tab</em>
+      that eats your life — Shorts, Reels, Spotlight, Stories — not the app you actually
+      opened.
+    </p>
+    <div class="cta">
+      <a class="btn btn-primary" id="download" href="https://github.com/WhatTFF/Unplug/releases/latest">
+        <span aria-hidden="true">⬇</span> <span id="download-label">Download the APK</span>
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/WhatTFF/Unplug">Read the source</a>
+    </div>
+    <p class="meta">
+      <span id="version-meta">Latest release</span>
+      <span>Android 7.0+</span>
+      <span>Free, no account</span>
+      <span>GPL-3.0</span>
+      <span>Everything stays on your phone</span>
+    </p>
+  </div>
+
+  <section id="shots">
+    <div class="wrap">
+      <p class="eyebrow">See it</p>
+      <h2>Every screen, from a real device</h2>
+      <p class="lede">Not mock-ups. Captured on a phone running the shipped build. Tap any of them for full size.</p>
+      <div class="shots">
+        <a href="screenshots/dashboard.png"><img src="screenshots/dashboard.png" alt="Dashboard: today's screen time ring, group counters and per-group limits" loading="lazy"><span class="cap">Dashboard</span></a>
+        <a href="screenshots/lock-screen-countdown.png"><img src="screenshots/lock-screen-countdown.png" alt="Lock screen: five-second countdown before anything is tappable" loading="lazy"><span class="cap">Five seconds first</span></a>
+        <a href="screenshots/lock-screen-options.png"><img src="screenshots/lock-screen-options.png" alt="Lock screen offering Wait or Type 50 words for extra time" loading="lazy"><span class="cap">Wait, or type</span></a>
+        <a href="screenshots/writing-challenge.png"><img src="screenshots/writing-challenge.png" alt="The 50-word challenge, matched exactly" loading="lazy"><span class="cap">The 50-word challenge</span></a>
+        <a href="screenshots/open-gate.png"><img src="screenshots/open-gate.png" alt="Open gate: countdown before an app opens" loading="lazy"><span class="cap">Open gate</span></a>
+        <a href="screenshots/break-reminder.png"><img src="screenshots/break-reminder.png" alt="Break reminder after continuous minutes in an app" loading="lazy"><span class="cap">Break reminder</span></a>
+        <a class="tall" href="screenshots/settings.png"><img src="screenshots/settings.png" alt="Settings: group limits, tab blockers, reward ratio, daily reset, settings lock" loading="lazy"><span class="cap">Settings, all of it</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <p class="eyebrow">When you run out</p>
+      <h2>Two ways through, both a decision</h2>
+      <p class="lede">Nothing is handed to you. You either spend time waiting, or spend effort typing.</p>
+      <div class="cards">
+        <div class="card">
+          <div class="ico clock" aria-hidden="true"><svg viewBox="0 0 24 24"><g><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></g></svg></div>
+          <h3>Wait</h3>
+          <p>A timer you set on a min / sec wheel, anywhere from 30 seconds to 3:59. Leave the
+          app or shrink the window and it restarts — it can't tick away in the background.</p>
+        </div>
+        <div class="card">
+          <div class="ico pen" aria-hidden="true"><svg viewBox="0 0 24 24"><g><path d="M4 20h4l10-10a2.6 2.6 0 0 0-3.6-3.6L4 16.4z"/><path d="M13.4 7.4l3.6 3.6"/></g></svg></div>
+          <h3>Or write</h3>
+          <p>A 50-word passage, matched exactly. No copy-paste, no “close enough”. The
+          counter fills as you type and the Submit button judges it word for word.</p>
+        </div>
+        <div class="card">
+          <div class="ico plus" aria-hidden="true"><svg viewBox="0 0 24 24"><g><circle cx="12" cy="12" r="9"/><path d="M12 8.2v7.6M8.2 12h7.6"/></g></svg></div>
+          <h3>What you get</h3>
+          <p>A fixed amount of extra time, <strong>starting from wherever you already are</strong>.
+          Fifty minutes into a forty-minute limit plus a five-minute wait is fifty-five, not
+          forty-five. Then the bonus is spent.</p>
+        </div>
+      </div>
+      <div class="note blue" style="margin-top:26px">
+        <p><strong>Five seconds before any of that.</strong> The lock screen shows a countdown
+        you can't skip. You can't reach “wait” or “type” until it lands, because a limit you can
+        dismiss on reflex isn't a limit.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="tabs">
+    <div class="wrap">
+      <p class="eyebrow">The part that makes it survivable</p>
+      <h2>Block the tab, not the app</h2>
+      <p class="lede">Unplug exits the tab and leaves you where you were. You came to check a DM;
+      you can still check the DM. Every one of these ships <strong>switched off</strong>.</p>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>App</th><th>Gone</th><th>Still yours</th></tr></thead>
+          <tbody>
+            <tr><td>YouTube</td><td>Shorts</td><td>Everything else</td></tr>
+            <tr><td>Instagram</td><td>Reels</td><td>Feed, DMs, stories</td></tr>
+            <tr><td>Snapchat</td><td>Spotlight, Stories</td><td>Camera, chat, map</td></tr>
+            <tr><td>TikTok</td><td>For You</td><td>Profile, inbox</td></tr>
+            <tr><td>Facebook</td><td>Reels &amp; Watch</td><td>Feed, groups, messenger</td></tr>
+            <tr><td>Reddit</td><td>Popular / Watch / Shorts</td><td>Your subreddits</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="lede" style="margin-top:18px">You can add your own keywords per app too.</p>
+    </div>
+  </section>
+
+  <section id="extra">
+    <div class="wrap">
+      <p class="eyebrow">Three more ways to catch yourself</p>
+      <h2>Off by default, set per group</h2>
+      <div class="cards">
+        <div class="card">
+          <div class="ico red" aria-hidden="true"><svg viewBox="0 0 24 24"><g><path d="M7 3h10M7 21h10M8 3v3.6L12 12l4-5.4V3M8 21v-3.6L12 12l4 5.4V21"/></g></svg></div>
+          <h3>Open gate</h3>
+          <p>A countdown on app launch, then <strong>Open</strong> or <strong>Go back</strong>.
+          Go back takes you to your home screen, not to whatever app you tapped the icon in.
+          Leave and return within 30 seconds and it opens straight through.</p>
+        </div>
+        <div class="card">
+          <div class="ico green" aria-hidden="true"><svg viewBox="0 0 24 24"><g><path d="M12 3 5 6v5.4c0 4.4 3 7.9 7 9.6 4-1.7 7-5.2 7-9.6V6z"/><path d="M10 10.5v3.2M14 10.5v3.2"/></g></svg></div>
+          <h3>Break reminder</h3>
+          <p>After a set number of continuous minutes — 10 by default, 1 to 60 — it asks
+          whether this was a long sit or a quick check. It doesn't close anything. A
+          <strong>Close</strong> button appears after five seconds.</p>
+        </div>
+        <div class="card">
+          <div class="ico yellow" aria-hidden="true"><svg viewBox="0 0 24 24"><g><path d="M6 9a6 6 0 0 1 12 0c0 4 1.6 5.6 2 6.2H4c.4-.6 2-2.2 2-6.2z"/><path d="M9.8 19.4a2.3 2.3 0 0 0 4.4 0"/></g></svg></div>
+          <h3>Time alerts</h3>
+          <p>A notification when a group is down to 15 minutes left, 50% of its limit, or
+          whatever you choose. Each threshold fires once a day, while you're using that
+          group, and names what's left.</p>
+        </div>
+      </div>
+      <div class="note" style="margin-top:26px">
+        <p><strong>Turning one on is free. Turning it off asks.</strong> That's the whole rule,
+        and it runs through every setting in the app: the challenge only ever sits on the
+        direction that makes things more permissive.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <p class="eyebrow">Install</p>
+      <h2>Four steps, ten minutes</h2>
+      <p class="lede">There's no Play Store listing. You install the APK yourself once — after that
+      Unplug updates itself. If you'd rather use a store, it's also listed in the
+      <a href="https://rookieenough.github.io/Orion-Data/app/?id=unplug">Orion Store</a>.</p>
+      <ol class="steps">
+        <li><strong>Download the APK</strong> from the <a href="https://github.com/WhatTFF/Unplug/releases/latest">releases page</a>
+        and open it. Your browser will ask to “install unknown apps” — allow it for the browser,
+        and Android's installer takes over.</li>
+        <li><strong>Grant Usage Access.</strong> Reads how long you've used each app today, so
+        your limit can count against it.</li>
+        <li><strong>Enable the Accessibility Service.</strong> Sees which app is in front and
+        draws the lock screen when you're out. <em>Unplug does nothing without this one.</em>
+        This is the step people skip and then wonder why nothing happens.</li>
+        <li><strong>Make a group</strong>, put apps in it, pick a limit. <code>0</code> means
+        blocked immediately — useful for the app you keep saying you'll stop opening.</li>
+      </ol>
+
+      <div class="note warn">
+        <p><strong>Your phone will warn you. That's about the app, not you.</strong>
+        Google Play Protect flags any app it hasn't seen before. Unplug is new and has almost no
+        installs, so it has no reputation with Google. The warning means <em>“I don't know this
+        app”</em> — not <em>“I found something bad”</em>.</p>
+        <p>If that makes you uneasy, don't install it. That's a reasonable call. But the entire
+        app is in <a href="https://github.com/WhatTFF/Unplug">the repository</a> — read it first
+        if you'd rather.</p>
+      </div>
+
+      <details>
+        <summary>Android's accessibility warning sounds terrifying. Is it?</summary>
+        <p>Android shows the same text for every accessibility app ever made — screen readers
+        and password managers included: <em>“can read all screen content and perform actions”</em>.</p>
+        <p>Unplug uses it for two things: see which app is in front, and press Back. It does not
+        record your screen, read your keystrokes, or send content anywhere. There's no server to
+        send it to. You can revoke all three permissions at any time in Android Settings.</p>
+      </details>
+
+      <details>
+        <summary>On OxygenOS, ColorOS or MIUI</summary>
+        <p>These manufacturers bury the accessibility list somewhere different, and their battery
+        savers are aggressive about killing it.</p>
+        <ul>
+          <li>Settings → Accessibility → Downloaded apps → Unplug</li>
+          <li>Add it to your auto-start / battery optimisation allowlist</li>
+          <li>If enforcement stops after a reboot or a nap, this is why</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Can I uninstall it?</summary>
+        <p>Yes, any time, like any app. Unplug isn't security — it stops an impulse, not a
+        determined person. Nothing here survives you deciding to remove it.</p>
+      </details>
+    </div>
+  </section>
+
+  <section id="data">
+    <div class="wrap">
+      <p class="eyebrow">Your data</p>
+      <h2>It's on your phone. That's the whole story.</h2>
+      <div class="cards">
+        <div class="card">
+          <h3>Stored locally</h3>
+          <p>Groups, limits, usage history and bonus time live in local storage on the device.
+          Enforcement runs entirely on-device and reads those same values.</p>
+        </div>
+        <div class="card">
+          <h3>Two network calls, ever</h3>
+          <p>The GitHub Releases API and the raw <code>VERSION</code> file, to check whether a
+          newer version exists — and, once, the APK itself when you tap update. Nothing about
+          your usage, your groups or you is in either request.</p>
+        </div>
+        <div class="card">
+          <h3>Nothing else</h3>
+          <p>No account, no sign-up, no cloud, no analytics, no crash reporting, no tracking.
+          No ad SDK. The only network code in the app is the update checker.</p>
+        </div>
+      </div>
+      <p class="lede" style="margin-top:20px">Don't take that on faith — grep the repository for
+      <code>HttpClient</code>, <code>http</code> and <code>WebView</code> and follow every call.</p>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <p class="eyebrow">Questions</p>
+      <h2>The ones people actually ask</h2>
+
+      <details>
+        <summary>Does the limit hold while I'm still inside the app?</summary>
+        <p>Yes, from 2.2.5 onwards. Android doesn't count an app's screen time until you leave it,
+        and older builds only blocked you when you came back — so the limit didn't really hold.
+        Current releases enforce while you're in the app. This is why keeping updated matters.</p>
+      </details>
+
+      <details>
+        <summary>How do updates work?</summary>
+        <p>Unplug checks on its own and shows a blue banner on the dashboard when there's a newer
+        release. Tap it: the APK downloads inside the app and goes straight to Android's
+        installer. You confirm the install and stay where you were.</p>
+        <p>The first time, Android asks permission for Unplug to install apps. It asks only when
+        you tap an update, never at setup, and it can't install anything else.</p>
+      </details>
+
+      <details>
+        <summary>Is there an ad? Something about a watch shop?</summary>
+        <p>There's no ad SDK and no ad network. The wait screen shows a link to
+        <a href="https://yourwatch.no" rel="noopener">yourwatch.no</a>, where custom watches are
+        sold. It makes no network requests until you tap it. It's there because the wait has to be
+        worth something to whoever built it, and the alternative was an ad SDK.</p>
+      </details>
+
+      <details>
+        <summary>What does it cost?</summary>
+        <p>Nothing. It's GPL-3.0 software, built and published in the open. There's no paid tier
+        and no account to make.</p>
+      </details>
+
+      <details>
+        <summary>Can I build it myself?</summary>
+        <p>Yes — clone the repo, <code>flutter pub get</code>, <code>flutter build apk
+        --release</code>. Flutter 3.47.7, Gradle 8.14+, AGP 8.11.1+, Kotlin 2.2.20, NDK 28.x,
+        minSdk 24. The full instructions are in the
+        <a href="https://github.com/WhatTFF/Unplug#building-it">README</a>.</p>
+      </details>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <h3>Unplug</h3>
+        <a href="#shots">Screenshots</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/WhatTFF/Unplug/releases/latest">Releases</a>
+      </div>
+      <div>
+        <h3>Source</h3>
+        <a href="https://github.com/WhatTFF/Unplug">GitHub repository</a>
+        <a href="https://github.com/WhatTFF/Unplug/blob/main/CONTRIBUTING.md">Contributing</a>
+        <a href="https://github.com/WhatTFF/Unplug/blob/main/SECURITY.md">Security policy</a>
+        <a href="https://github.com/WhatTFF/Unplug/blob/main/LICENSE">Licence</a>
+      </div>
+      <div>
+        <h3>Elsewhere</h3>
+        <a href="https://github.com/WhatTFF/Unplug/issues">Issues &amp; feedback</a>
+        <a href="https://github.com/WhatTFF/Unplug/blob/main/README.md">README</a>
+        <a href="https://github.com/WhatTFF/Unplug/blob/main/docs/SCREENSHOTS.md">Screenshot gallery</a>
+      </div>
+    </div>
+    <p class="copyright">
+      Free software under the GNU General Public License, version 3.0 only. The name and icon
+      are not part of that grant — a modified build is not Unplug and shouldn't be presented as
+      it. No accounts. No trackers. No cloud.
+    </p>
+  </div>
+</footer>
+
+<script>
+  // Version and APK size come from the release API so this page can't go stale.
+  (function () {
+    var label = document.getElementById('download-label');
+    var meta = document.getElementById('version-meta');
+    var api = 'https://api.github.com/repos/WhatTFF/Unplug/releases/latest';
+    if (!window.fetch) return;
+    fetch(api, { headers: { Accept: 'application/vnd.github+json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rel) {
+        if (!rel || !rel.tag_name) return;
+        var tag = rel.tag_name;
+        label.textContent = 'Download ' + tag + ' APK';
+        var mb = '';
+        if (rel.assets && rel.assets.length) {
+          var apk = rel.assets.filter(function (a) { return /\.apk$/i.test(a.name); })[0];
+          if (apk && apk.size) mb = ' · ' + (apk.size / 1048576).toFixed(0) + ' MB';
+        }
+        meta.textContent = 'Latest release: ' + tag + mb;
+        meta.className = 'version';
+      })
+      .catch(function () { /* keep the static fallback */ });
+  })();
+</script>
+
+</body>
+</html>
