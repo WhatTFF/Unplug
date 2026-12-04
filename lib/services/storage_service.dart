@@ -39,33 +39,6 @@ class StorageService {
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
     await _purgeStaleBonuses();
-    await _stampFirstRun();
-  }
-
-  // ─── First run ─────────────────────────────────────────────────────────────
-  // Used only to time the one-time donation prompt. Stamped on the first
-  // launch that does not have it, so an install upgrading from a build without
-  // this key is asked a week after the upgrade rather than on next open. It is
-  // never sent anywhere; it lives and dies on this device like everything else.
-  static const String _firstRunKey = 'first_run_at';
-  static const String _donationPromptShownKey = 'donation_prompt_shown';
-
-  /// When Unplug was first launched, or null if the key is absent.
-  DateTime? get firstRunAt {
-    final ms = _prefs?.getInt(_firstRunKey);
-    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
-  }
-
-  Future<void> _stampFirstRun() async {
-    if (_prefs == null || _prefs!.containsKey(_firstRunKey)) return;
-    await _prefs!.setInt(_firstRunKey, DateTime.now().millisecondsSinceEpoch);
-  }
-
-  /// Whether the one-time "you've used Unplug for a week" prompt was shown.
-  bool get donationPromptShown => _prefs?.getBool(_donationPromptShownKey) ?? false;
-
-  Future<void> setDonationPromptShown() async {
-    await _prefs?.setBool(_donationPromptShownKey, true);
   }
 
   // ─── Onboarding ────────────────────────────────────────────────────────────
@@ -201,13 +174,29 @@ class StorageService {
         final feat = BannedFeature.fromJson(Map<String, dynamic>.from(e as Map));
         loadedMap[feat.id] = feat;
       }
-      // Merge with defaults to ensure new presets appear
+      // Merge with defaults to ensure new presets appear, and to carry new
+      // fields (e.g. requireSelectedTab) onto presets an older build already
+      // saved. Presets the user already had keep their isEnabled choice.
       final defaults = _defaultGlobalTabBlockers();
       for (final d in defaults) {
         if (!loadedMap.containsKey(d.id)) {
           loadedMap[d.id] = d;
+        } else if (d.requireSelectedTab && !loadedMap[d.id]!.requireSelectedTab) {
+          final existing = loadedMap[d.id]!;
+          loadedMap[d.id] = BannedFeature(
+            id: existing.id,
+            name: existing.name,
+            packageName: existing.packageName,
+            isEnabled: existing.isEnabled,
+            contentKeywords: existing.contentKeywords,
+            activityPattern: existing.activityPattern,
+            requireSelectedTab: true,
+          );
         }
       }
+      // Persist the merge so the native accessibility service (which reads
+      // SharedPreferences directly) picks up requireSelectedTab too.
+      saveGlobalTabBlockers(loadedMap.values.toList());
       return loadedMap.values.toList();
     } catch (_) {
       return _defaultGlobalTabBlockers();
@@ -227,6 +216,7 @@ class StorageService {
           isEnabled: false,
           contentKeywords: ['spotlight', 'spotlight_tab', 'discover_spotlight'],
           activityPattern: '.*spotlight.*',
+          requireSelectedTab: true,
         ),
         // Separate from Spotlight on purpose: these are two different tabs, and
         // blocking one has to leave the other working — plenty of people want
@@ -350,6 +340,7 @@ class StorageService {
         isEnabled: false,
         contentKeywords: ['spotlight', 'spotlight_tab', 'discover_spotlight'],
         activityPattern: '.*spotlight.*',
+        requireSelectedTab: true,
       ));
       list.add(BannedFeature(
         id: 'snap_stories',
@@ -670,6 +661,7 @@ class StorageService {
               isEnabled: false,
               contentKeywords: ['spotlight', 'spotlight_tab', 'discover_spotlight'],
               activityPattern: '.*spotlight.*',
+              requireSelectedTab: true,
             ),
             BannedFeature(
               id: 'snap_stories',

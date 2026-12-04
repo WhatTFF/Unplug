@@ -312,16 +312,7 @@ class UsageAccessibilityService : AccessibilityService() {
             val totalLimit = effectiveLimitMinutes(groupName, limit, usedMinutes, prefs)
             if (totalLimit == 0) { blockApp(pkg, groupName); return }
 
-            try {
-                checkTimeAlerts(g, usedMinutes, totalLimit)
-            } catch (e: Exception) {
-                // A notification is a nicety; enforcement is not. Whatever goes
-                // wrong here must never take the rest of this method down with
-                // it. It once did — a ClassCastException on the fired-alert set
-                // (see loadFiredAlerts) threw on every event, one line above the
-                // block/gate/reminder logic, and silently disabled all three.
-                Log.e(TAG, "time alert check failed", e)
-            }
+            checkTimeAlerts(g, usedMinutes, totalLimit)
             if (usedMinutes >= totalLimit) {
                 Log.i(TAG, "block $pkg ($groupName): ${usedMinutes}m >= ${totalLimit}m")
                 blockApp(pkg, groupName)
@@ -567,6 +558,7 @@ class UsageAccessibilityService : AccessibilityService() {
     ): Boolean {
         val keywords = keywordsOf(ban)
         val pattern = ban.optString("activityPattern", "").trim()
+        val requireSelected = ban.optBoolean("requireSelectedTab", false)
         if (keywords.isEmpty() && pattern.isEmpty()) return false
 
         // 1) Tap fast path — the view that was just selected / clicked
@@ -600,11 +592,11 @@ class UsageAccessibilityService : AccessibilityService() {
         //    the event is often the newly visible page itself
         //    (swipes, fragment swaps, pager transitions).
         if (sourceNode != null) {
-            if (scanNodeTree(sourceNode, keywords)) return true
+            if (scanNodeTree(sourceNode, keywords, requireSelected)) return true
         }
 
         // 6) Full view-hierarchy scan
-        return scanVisibleTrees(pkg, keywords)
+        return scanVisibleTrees(pkg, keywords, requireSelected)
     }
 
     /**
@@ -624,13 +616,13 @@ class UsageAccessibilityService : AccessibilityService() {
      * Scans the active window and all visible windows that
      * belong to the given package for the feature keywords.
      */
-    private fun scanVisibleTrees(pkg: String, keywords: List<String>): Boolean {
+    private fun scanVisibleTrees(pkg: String, keywords: List<String>, requireSelected: Boolean = false): Boolean {
         try {
             val activeRoot = rootInActiveWindow
             if (activeRoot != null) {
                 val rootPkg = activeRoot.packageName?.toString()?.trim() ?: ""
                 if (rootPkg == pkg || rootPkg.isEmpty()) {
-                    val found = scanNodeTree(activeRoot, keywords)
+                    val found = scanNodeTree(activeRoot, keywords, requireSelected)
                     activeRoot.recycle()
                     if (found) return true
                 } else {
@@ -642,7 +634,7 @@ class UsageAccessibilityService : AccessibilityService() {
                 val root = w.root ?: continue
                 val rootPkg = root.packageName?.toString()?.trim() ?: continue
                 if (rootPkg != pkg) { root.recycle(); continue }
-                val found = scanNodeTree(root, keywords)
+                val found = scanNodeTree(root, keywords, requireSelected)
                 root.recycle()
                 if (found) return true
             }
@@ -880,7 +872,8 @@ class UsageAccessibilityService : AccessibilityService() {
      * Unselected navigation labels and off-screen (ViewPager-preloaded)
      * nodes are ignored so the rest of the app stays usable.
      */
-    private fun scanNodeTree(node: AccessibilityNodeInfo?, keywords: List<String>, depth: Int = 0): Boolean {
+    private fun scanNodeTree(node: AccessibilityNodeInfo?, keywords: List<String>,
+                             requireSelected: Boolean = false, depth: Int = 0): Boolean {
         if (node == null || depth > 30 || keywords.isEmpty()) return false
 
         try {
@@ -903,7 +896,7 @@ class UsageAccessibilityService : AccessibilityService() {
                         return true
                     }
                 }
-            } else {
+            } else if (!requireSelected) {
                 for (kw in keywords) {
                     // Top-edge screen title (e.g. Snapchat's "Spotlight!"
                     // header) names the current feature directly. It must
@@ -948,7 +941,7 @@ class UsageAccessibilityService : AccessibilityService() {
             val count = node.childCount
             for (i in 0 until count) {
                 val child = node.getChild(i) ?: continue
-                val found = scanNodeTree(child, keywords, depth + 1)
+                val found = scanNodeTree(child, keywords, requireSelected, depth + 1)
                 child.recycle()
                 if (found) return true
             }
@@ -1303,51 +1296,6 @@ class UsageAccessibilityService : AccessibilityService() {
     private val lastAlertCheck = mutableMapOf<String, Pair<Long, Int>>()
 
     /**
-     * Prefix the Flutter shared_preferences plugin puts on encoded string
-     * lists. Base64 of "This is the prefix for a list.".
-     */
-    private val FLUTTER_LIST_PREFIX = "VGhpcyBpcyB0aGUgcHJlZml4IGZvciBhIGxpc3Qu"
-
-    /**
-     * Threshold keys already notified for a group today.
-     *
-     * Stored as a comma-joined **String**, never as a `StringSet`. This file
-     * belongs to Flutter, and the plugin treats any Set under its prefix as a
-     * legacy `setStringList` value: on the next `SharedPreferences.getInstance`
-     * — that is, on the next launch of Unplug — it rewrites the key as a
-     * prefixed encoded string ("This only happens for previous usage of
-     * setStringSet. The app expects a list.").
-     *
-     * The next `getStringSet` here then throws ClassCastException. That read
-     * used to sit in the middle of checkAndBlock, one line above the block
-     * decision, so every accessibility event threw before reaching the limit
-     * check: no block, no open gate, no break reminder, no deadline, no time
-     * alert. And it was day-scoped, so it only bit windows whose day key had
-     * already been written and then rewritten — from midnight until the reset
-     * hour, which reads as "unlimited screen time until noon, then it works
-     * again" on a reset hour of 12:00.
-     *
-     * A leftover Set is still readable and is rewritten in the String format
-     * on the next save. A leftover encoded String is discarded rather than
-     * decoded (it is Java-serialized, not text); worst case one round of
-     * alerts is re-notified on upgrade day.
-     */
-    private fun loadFiredAlerts(firedKey: String, prefs: SharedPreferences): MutableSet<String> {
-        return try {
-            val raw = prefs.getString(firedKey, null) ?: return mutableSetOf()
-            if (raw.startsWith(FLUTTER_LIST_PREFIX)) return mutableSetOf()
-            raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toMutableSet()
-        } catch (_: ClassCastException) {
-            // Still a StringSet: Flutter has not rewritten it yet.
-            try {
-                prefs.getStringSet(firedKey, emptySet())?.toMutableSet() ?: mutableSetOf()
-            } catch (_: Exception) {
-                mutableSetOf()
-            }
-        }
-    }
-
-    /**
      * Posts a notification when a group's remaining time crosses one of its
      * opted-in thresholds.
      *
@@ -1375,7 +1323,7 @@ class UsageAccessibilityService : AccessibilityService() {
 
         val remaining = limit - used
         val firedKey = "flutter.time_alerts_fired_${groupName.hashCode()}_$day"
-        val already = loadFiredAlerts(firedKey, prefs)
+        val already = prefs.getStringSet(firedKey, emptySet())?.toMutableSet() ?: mutableSetOf()
 
         // key -> notification text, plus the threshold in whole minutes so the
         // most urgent crossed alert can be picked across both units.
@@ -1413,7 +1361,7 @@ class UsageAccessibilityService : AccessibilityService() {
                 android.content.pm.PackageManager.PERMISSION_GRANTED) return
 
         fresh.forEach { already.add(it.first) }
-        prefs.edit().putString(firedKey, already.joinToString(",")).apply()
+        prefs.edit().putStringSet(firedKey, already).apply()
         lastAlertCheck[groupName] = stamp
 
         val urgent = fresh.minByOrNull { it.third }!!

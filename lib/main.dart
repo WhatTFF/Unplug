@@ -10,6 +10,11 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await StorageService().init();
+  // Merge new blocker fields (e.g. requireSelectedTab) into any stored config
+  // an older build saved, and persist back to SharedPreferences so the native
+  // AccessibilityService — which reads SharedPreferences directly — picks them
+  // up without the user having to open the settings screen.
+  StorageService().loadGlobalTabBlockers();
 
   runApp(const UnplugApp());
 }
