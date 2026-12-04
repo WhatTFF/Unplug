@@ -74,7 +74,10 @@
   .hero h1 { margin: 22px 0 12px; }
   .hero .tag { font-size: clamp(1.05rem, 2.4vw, 1.35rem); color: #dcdce2; max-width: 48ch; margin: 0 auto 10px; }
   .hero .sub { color: var(--muted); max-width: 62ch; margin: 0 auto 28px; }
-  .cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
+  .store { display: block; line-height: 0; border-radius: 10px; transition: transform 0.12s ease, opacity 0.12s ease; }
+  .store:hover { transform: translateY(-1px); opacity: 0.9; text-decoration: none; }
+  .store img { width: 170px; height: auto; }
   .btn {
     display: inline-flex; align-items: center; gap: 9px;
     padding: 13px 22px; border-radius: 12px; font-weight: 600;
@@ -192,6 +195,7 @@
       opened.
     </p>
     <div class="cta">
+      <a class="store" href="https://rookieenough.github.io/Orion-Data/app/?id=unplug"><img src="orion-badge.png" alt="Get it on Orion Store" width="170" height="49"></a>
       <a class="btn btn-primary" id="download" href="https://github.com/WhatTFF/Unplug/releases/latest">
         <span aria-hidden="true">⬇</span> <span id="download-label">Download the APK</span>
       </a>

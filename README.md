@@ -79,7 +79,7 @@ There's no Play Store listing. Get the APK from the
 **2.3.0 is the current release, and the banner will offer it.** It adds per-group time alerts — a notification when a group has 15 minutes or 50% of its limit left, or whatever you pick — and stops the open gate reopening in a loop when a search bar or keyboard appears. Everything from 2.2.9 is included.
 
 - Android 7.0 or newer
-- ~51 MB
+- ~49 MB
 - You'll need to allow your browser to "install unknown apps"
 
 **Your phone will warn you. That's expected, and it's about the app, not you.** Google Play Protect flags any app it hasn't seen before — Unplug is new and has almost no installs, so it has no reputation with Google. The warning means *"I don't know this app"*, **not** *"I found something bad"*.
