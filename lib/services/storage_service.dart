@@ -39,6 +39,33 @@ class StorageService {
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
     await _purgeStaleBonuses();
+    await _stampFirstRun();
+  }
+
+  // ─── First run ─────────────────────────────────────────────────────────────
+  // Used only to time the one-time donation prompt. Stamped on the first
+  // launch that does not have it, so an install upgrading from a build without
+  // this key is asked a week after the upgrade rather than on next open. It is
+  // never sent anywhere; it lives and dies on this device like everything else.
+  static const String _firstRunKey = 'first_run_at';
+  static const String _donationPromptShownKey = 'donation_prompt_shown';
+
+  /// When Unplug was first launched, or null if the key is absent.
+  DateTime? get firstRunAt {
+    final ms = _prefs?.getInt(_firstRunKey);
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  Future<void> _stampFirstRun() async {
+    if (_prefs == null || _prefs!.containsKey(_firstRunKey)) return;
+    await _prefs!.setInt(_firstRunKey, DateTime.now().millisecondsSinceEpoch);
+  }
+
+  /// Whether the one-time "you've used Unplug for a week" prompt was shown.
+  bool get donationPromptShown => _prefs?.getBool(_donationPromptShownKey) ?? false;
+
+  Future<void> setDonationPromptShown() async {
+    await _prefs?.setBool(_donationPromptShownKey, true);
   }
 
   // ─── Onboarding ────────────────────────────────────────────────────────────

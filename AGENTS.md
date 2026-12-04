@@ -197,6 +197,27 @@ Also mind the units of anything handed to an Android timing or sizing API.
 `Long`, so passing the wrong unit compiles silently and produces a number that
 is wrong by a factor of a thousand rather than an error.
 
+### `FlutterSharedPreferences` is Flutter's file: never store a `StringSet` in it
+
+The native service reads and writes the same prefs file the shared_preferences
+plugin owns. A `Set` written from Kotlin is treated by the plugin as a legacy
+`setStringList` value: the next `SharedPreferences.getInstance()` — i.e. the
+next launch of Unplug — rewrites that key to an encoded String, and the next
+`getStringSet` in Kotlin throws `ClassCastException`.
+
+v2.3.1 shipped exactly that. The throwing read was `checkTimeAlerts`, called
+from `checkAndBlock` one line above the block decision, so **every**
+accessibility event threw before reaching the limit: no block, no open gate, no
+break reminder, no deadline. It was day-scoped, so it only bit windows whose key
+had already been written and rewritten — midnight until the reset hour — which
+is why a reset hour of 12:00 gave "unlimited screen time until noon, and again
+from midnight", while 06:00 looked fine because the user was asleep. Clean
+analyzer, all Dart tests green, and nothing in them touches native prefs.
+
+So: store Strings, ints or booleans, and keep notification bookkeeping out of
+the enforcement path's critical flow with a try/catch. A feature that only
+produces a notification must never be able to disable blocking.
+
 ## Verify claims against the built artifact, not the source
 
 Anything the README asserts about the shipped APK must be checked against a
@@ -241,3 +262,18 @@ flutter build apk --release
 
 Requires Gradle ≥ 8.14, AGP ≥ 8.11.1, Kotlin ≥ 2.2.20, NDK 28.x. Built and
 released against Flutter 3.47.7.
+
+The JDK matters here. Fedora 45 ships Java 25, which Gradle 8.14.3 refuses to
+run, and the failure is a confusing `Error resolving plugin` from
+`settings.gradle` rather than anything mentioning Java. Build with a JDK 21:
+
+```bash
+flutter config --jdk-dir=$HOME/.local/jdk21
+```
+
+Flutter reads `$XDG_CONFIG_HOME/settings` (i.e. `~/.config/settings`) when
+`XDG_CONFIG_HOME` is set, **not** `~/.config/flutter/settings`. A `jdk-dir`
+written into the latter is silently ignored, and the build falls back to
+`JAVA_HOME` — which is how the wrong JDK gets used with no warning. Confirm
+with `cat ~/.config/settings`, and check the result with
+`flutter build apk --release` without a `JAVA_HOME` override.

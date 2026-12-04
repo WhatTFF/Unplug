@@ -4,8 +4,10 @@ import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
 import 'lock_screen_popup.dart';
 import 'onboarding_screen.dart';
+import 'donate_screen.dart';
 import 'settings_screen.dart';
 import 'services/app_closure_handler.dart';
+import 'services/donation_links.dart';
 import 'services/usage_tracker.dart';
 import 'services/storage_service.dart';
 import 'services/update_checker.dart';
@@ -46,7 +48,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _groups = _storage.loadGroups();
     _loadUsage();
     _refreshTimer = Timer.periodic(const Duration(seconds: 60), (_) => _loadUsage());
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkPermissionsOnStart());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkPermissionsOnStart();
+      _maybePromptDonation();
+    });
     _checkUpdate();
     // The timer is a nudge, not a demand. UpdateChecker holds a request for
     // at least minCheckInterval, so this costs nothing until the window has
@@ -77,6 +82,54 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _dismissedVersion = null;
       }
     });
+  }
+
+  /// One-time, a week after the first launch: ask whether it has helped.
+  ///
+  /// The flag is written *before* the dialog opens, so a crash, a swipe-away or
+  /// a kill cannot turn it into a recurring nag. Skipped entirely when no
+  /// donation link is configured — a prompt with nowhere to send people is
+  /// just an ad, and this app does not have those.
+  Future<void> _maybePromptDonation() async {
+    if (!DonationLinks.promptIsDue(
+      firstRunAt: _storage.firstRunAt,
+      alreadyShown: _storage.donationPromptShown,
+      now: DateTime.now(),
+      configured: DonationLinks.isConfigured,
+    )) {
+      return;
+    }
+    await _storage.setDonationPromptShown();
+    if (!mounted) return;
+
+    final donate = await showCupertinoDialog<bool>(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: const Text('A week with Unplug'),
+        content: const Text(
+          "You've used Unplug for a week. Has it helped you unplug?\n\n"
+          'No pressure at all — but if you can, a donation keeps it free for '
+          'everyone and pays for the time it takes.',
+        ),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Not now'),
+          ),
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Donate'),
+          ),
+        ],
+      ),
+    );
+
+    if (donate == true && mounted) {
+      await Navigator.of(context).push(
+        CupertinoPageRoute(builder: (_) => const DonateScreen()),
+      );
+    }
   }
 
   Future<void> _checkPermissionsOnStart() async {

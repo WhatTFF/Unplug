@@ -312,7 +312,16 @@ class UsageAccessibilityService : AccessibilityService() {
             val totalLimit = effectiveLimitMinutes(groupName, limit, usedMinutes, prefs)
             if (totalLimit == 0) { blockApp(pkg, groupName); return }
 
-            checkTimeAlerts(g, usedMinutes, totalLimit)
+            try {
+                checkTimeAlerts(g, usedMinutes, totalLimit)
+            } catch (e: Exception) {
+                // A notification is a nicety; enforcement is not. Whatever goes
+                // wrong here must never take the rest of this method down with
+                // it. It once did — a ClassCastException on the fired-alert set
+                // (see loadFiredAlerts) threw on every event, one line above the
+                // block/gate/reminder logic, and silently disabled all three.
+                Log.e(TAG, "time alert check failed", e)
+            }
             if (usedMinutes >= totalLimit) {
                 Log.i(TAG, "block $pkg ($groupName): ${usedMinutes}m >= ${totalLimit}m")
                 blockApp(pkg, groupName)
@@ -1294,6 +1303,51 @@ class UsageAccessibilityService : AccessibilityService() {
     private val lastAlertCheck = mutableMapOf<String, Pair<Long, Int>>()
 
     /**
+     * Prefix the Flutter shared_preferences plugin puts on encoded string
+     * lists. Base64 of "This is the prefix for a list.".
+     */
+    private val FLUTTER_LIST_PREFIX = "VGhpcyBpcyB0aGUgcHJlZml4IGZvciBhIGxpc3Qu"
+
+    /**
+     * Threshold keys already notified for a group today.
+     *
+     * Stored as a comma-joined **String**, never as a `StringSet`. This file
+     * belongs to Flutter, and the plugin treats any Set under its prefix as a
+     * legacy `setStringList` value: on the next `SharedPreferences.getInstance`
+     * — that is, on the next launch of Unplug — it rewrites the key as a
+     * prefixed encoded string ("This only happens for previous usage of
+     * setStringSet. The app expects a list.").
+     *
+     * The next `getStringSet` here then throws ClassCastException. That read
+     * used to sit in the middle of checkAndBlock, one line above the block
+     * decision, so every accessibility event threw before reaching the limit
+     * check: no block, no open gate, no break reminder, no deadline, no time
+     * alert. And it was day-scoped, so it only bit windows whose day key had
+     * already been written and then rewritten — from midnight until the reset
+     * hour, which reads as "unlimited screen time until noon, then it works
+     * again" on a reset hour of 12:00.
+     *
+     * A leftover Set is still readable and is rewritten in the String format
+     * on the next save. A leftover encoded String is discarded rather than
+     * decoded (it is Java-serialized, not text); worst case one round of
+     * alerts is re-notified on upgrade day.
+     */
+    private fun loadFiredAlerts(firedKey: String, prefs: SharedPreferences): MutableSet<String> {
+        return try {
+            val raw = prefs.getString(firedKey, null) ?: return mutableSetOf()
+            if (raw.startsWith(FLUTTER_LIST_PREFIX)) return mutableSetOf()
+            raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toMutableSet()
+        } catch (_: ClassCastException) {
+            // Still a StringSet: Flutter has not rewritten it yet.
+            try {
+                prefs.getStringSet(firedKey, emptySet())?.toMutableSet() ?: mutableSetOf()
+            } catch (_: Exception) {
+                mutableSetOf()
+            }
+        }
+    }
+
+    /**
      * Posts a notification when a group's remaining time crosses one of its
      * opted-in thresholds.
      *
@@ -1321,7 +1375,7 @@ class UsageAccessibilityService : AccessibilityService() {
 
         val remaining = limit - used
         val firedKey = "flutter.time_alerts_fired_${groupName.hashCode()}_$day"
-        val already = prefs.getStringSet(firedKey, emptySet())?.toMutableSet() ?: mutableSetOf()
+        val already = loadFiredAlerts(firedKey, prefs)
 
         // key -> notification text, plus the threshold in whole minutes so the
         // most urgent crossed alert can be picked across both units.
@@ -1359,7 +1413,7 @@ class UsageAccessibilityService : AccessibilityService() {
                 android.content.pm.PackageManager.PERMISSION_GRANTED) return
 
         fresh.forEach { already.add(it.first) }
-        prefs.edit().putStringSet(firedKey, already).apply()
+        prefs.edit().putString(firedKey, already.joinToString(",")).apply()
         lastAlertCheck[groupName] = stamp
 
         val urgent = fresh.minByOrNull { it.third }!!
