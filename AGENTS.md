@@ -110,12 +110,11 @@ Check what the checker will actually see:
 gh api repos/WhatTFF/Unplug/releases/latest --jq .tag_name
 ```
 
-## Release rule: the README and the website are part of every release
+## Release rule: the README is part of every release
 
 When cutting a version bump, tagging, or publishing a release to GitHub, the
-README and the site in `docs/` must be updated in the same change. A release
-that ships with a stale README or a site that describes the previous version is
-not finished.
+README must be updated in the same change. A release that ships with a stale
+README is not finished.
 
 Checklist before tagging:
 
@@ -128,47 +127,11 @@ Checklist before tagging:
 - [ ] Every stale version reference swept: `grep -n "v1\.[0-9]*\.[0-9]*" README.md`
       and check each hit is either current or deliberately historical
 - [ ] Anything user-visible that changed since the last release is described
-- [ ] The site at `docs/index.html` describes the shipped app, not the previous
-      one — same sweep, same rules (see below)
 - [ ] Release notes state what to spot-check on device
 - [ ] Pre-release or not, decided per the version scheme above
 
 `releases/latest` is what the in-app update checker reads, so the tag is the
 user-visible version. If the README and the tag disagree, the README is wrong.
-
-### The website ships with the release
-
-https://whattff.github.io/Unplug/ is `docs/index.html` on `main`, served by
-GitHub Pages. There is no separate deploy step and no build: **pushing `main`
-publishes it**, usually within a minute. So a release commit that forgets the
-site is a live site describing an older app.
-
-Some of the page maintains itself and some of it does not:
-
-- **Automatic — leave alone.** The version label, the download button text and
-  the APK size come from `releases/latest` at page load. Do not hardcode a
-  version or size into the HTML; the script at the bottom of the file already
-  does it, and a hardcoded fallback that drifts is worse than none.
-- **Manual — check every release.** The prose: what the app does, the install
-  steps, the FAQ answers, and anything a user-visible change contradicts. The
-  FAQ is where behaviour is explained ("How do updates work?" had to gain the
-  Orion Store button in 2.3.1), and it goes stale the fastest.
-- **Manual, when the UI moved.** `docs/screenshots/` and `docs/SCREENSHOTS.md`,
-  which names the version the shots were taken against. If the release changes
-  anything visible on the dashboard, lock screen, gate or settings, the shots
-  are out of date even though nothing errors.
-- **Manual, when the floor moved.** "Android 7.0+" and "minSdk 24" appear in
-  the page body; verify them against the built APK, not the Gradle file.
-
-Sweep the site the same way as the README:
-
-```bash
-grep -n "v[12]\.[0-9]*\.[0-9]*\|Android [0-9]\|minSdk" docs/index.html
-```
-
-Every hit must be current or deliberately historical. A feature described in
-the README but missing from the site (or the reverse) is a bug in the release,
-not a cosmetic difference — both are read as documentation of what shipped.
 
 ### Changes to the native limiter have to be run on a device
 
@@ -196,27 +159,6 @@ Also mind the units of anything handed to an Android timing or sizing API.
 `WindowManager.LayoutParams` durations are milliseconds. These calls take
 `Long`, so passing the wrong unit compiles silently and produces a number that
 is wrong by a factor of a thousand rather than an error.
-
-### `FlutterSharedPreferences` is Flutter's file: never store a `StringSet` in it
-
-The native service reads and writes the same prefs file the shared_preferences
-plugin owns. A `Set` written from Kotlin is treated by the plugin as a legacy
-`setStringList` value: the next `SharedPreferences.getInstance()` — i.e. the
-next launch of Unplug — rewrites that key to an encoded String, and the next
-`getStringSet` in Kotlin throws `ClassCastException`.
-
-v2.3.1 shipped exactly that. The throwing read was `checkTimeAlerts`, called
-from `checkAndBlock` one line above the block decision, so **every**
-accessibility event threw before reaching the limit: no block, no open gate, no
-break reminder, no deadline. It was day-scoped, so it only bit windows whose key
-had already been written and rewritten — midnight until the reset hour — which
-is why a reset hour of 12:00 gave "unlimited screen time until noon, and again
-from midnight", while 06:00 looked fine because the user was asleep. Clean
-analyzer, all Dart tests green, and nothing in them touches native prefs.
-
-So: store Strings, ints or booleans, and keep notification bookkeeping out of
-the enforcement path's critical flow with a try/catch. A feature that only
-produces a notification must never be able to disable blocking.
 
 ## Verify claims against the built artifact, not the source
 
@@ -262,18 +204,3 @@ flutter build apk --release
 
 Requires Gradle ≥ 8.14, AGP ≥ 8.11.1, Kotlin ≥ 2.2.20, NDK 28.x. Built and
 released against Flutter 3.47.7.
-
-The JDK matters here. Fedora 45 ships Java 25, which Gradle 8.14.3 refuses to
-run, and the failure is a confusing `Error resolving plugin` from
-`settings.gradle` rather than anything mentioning Java. Build with a JDK 21:
-
-```bash
-flutter config --jdk-dir=$HOME/.local/jdk21
-```
-
-Flutter reads `$XDG_CONFIG_HOME/settings` (i.e. `~/.config/settings`) when
-`XDG_CONFIG_HOME` is set, **not** `~/.config/flutter/settings`. A `jdk-dir`
-written into the latter is silently ignored, and the build falls back to
-`JAVA_HOME` — which is how the wrong JDK gets used with no warning. Confirm
-with `cat ~/.config/settings`, and check the result with
-`flutter build apk --release` without a `JAVA_HOME` override.

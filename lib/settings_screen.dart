@@ -1,8 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'donate_screen.dart';
-import 'services/donation_links.dart';
 import 'services/reward_gate.dart';
 import 'services/settings_gate.dart';
 import 'services/message_verification.dart';
@@ -902,48 +900,6 @@ final bonusSeconds = _storage.remainingBonusSeconds(
                     ),
                   ],
                 ),
-
-                // ── Support ──
-                //
-                // Only rendered when at least one donation link exists, so a
-                // build cut before the accounts were set up has no dead row.
-                // Nothing here is gated by the settings lock: giving money is
-                // not a way around a limit, and asking for the challenge on
-                // the way to a tip jar would be absurd.
-                if (DonationLinks.isConfigured)
-                  CupertinoListSection.insetGrouped(
-                    backgroundColor: Colors.black,
-                    decoration: BoxDecoration(
-                        color: const Color(0xFF1C1C1E),
-                        borderRadius: BorderRadius.circular(12)),
-                    header: const Text('SUPPORT',
-                        style: TextStyle(color: Colors.white54)),
-                    footer: const Text(
-                      'Unplug is free, has no ads and no accounts. Donations are optional and change nothing about the app.',
-                      style: TextStyle(color: Colors.white38, fontSize: 12),
-                    ),
-                    children: [
-                      CupertinoListTile(
-                        backgroundColor: const Color(0xFF1C1C1E),
-                        leading: const Icon(CupertinoIcons.heart_fill,
-                            color: Color(0xFFFF5E5B), size: 22),
-                        title: const Text('Donate',
-                            style: TextStyle(color: Colors.white)),
-                        subtitle: Text(
-                          DonationLinks.options
-                              .map((o) => o.label)
-                              .join(' · '),
-                          style: const TextStyle(
-                              color: Colors.white38, fontSize: 12),
-                        ),
-                        trailing: const CupertinoListTileChevron(),
-                        onTap: () => Navigator.of(context).push(
-                          CupertinoPageRoute(
-                              builder: (_) => const DonateScreen()),
-                        ),
-                      ),
-                    ],
-                  ),
 
                 // ── About ──
                 CupertinoListSection.insetGrouped(

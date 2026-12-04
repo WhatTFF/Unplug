@@ -2,17 +2,13 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../donate_screen.dart';
-import 'donation_links.dart';
 
 /// Grants bonus time in exchange for a timed wait.
 ///
 /// This is a local timer dialog, not an advertisement. It contains no ad
-/// SDK, contacts no ad network, and makes no network requests at all. It
-/// carries one optional link: the donation page when donation URLs are
-/// configured ([DonationLinks]), otherwise the project's own store. Either way
-/// tapping it hands off to the browser via url_launcher, and the wait is
-/// unaffected by whether you look.
+/// SDK, contacts no ad network, and makes no network requests at all. The
+/// dialog shows a link to the project's own store; tapping it hands off to
+/// the browser via url_launcher, which is the only external interaction.
 ///
 /// The wait exists to cost something. How long it costs is the user's setting
 /// ([StorageService.waitSeconds], 30s to 3m59s) — this class never decides
@@ -83,15 +79,6 @@ class _WaitDialogState extends State<_WaitDialog> with WidgetsBindingObserver {
   late Timer _timer;
   bool _cancelled = false;
   bool _paused = false;
-
-  /// True while the donation page sits above this dialog.
-  ///
-  /// The ticker freezes rather than resets: the donation page is not the user
-  /// leaving the wait, and charging them their progress for reading it would
-  /// punish the exact behaviour the screen is asking for. The freeze also
-  /// keeps the completion `pop` from firing while a route above this dialog
-  /// owns the navigator — that pop would close the donation page instead.
-  bool _inDonation = false;
   AppLifecycleState _lifecycleState = AppLifecycleState.resumed;
   Size? _fullSize;
 
@@ -130,9 +117,6 @@ class _WaitDialogState extends State<_WaitDialog> with WidgetsBindingObserver {
   void _startTicker() {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      // Frozen, not paused: no countdown, no reset, no completion pop while
-      // the donation page owns the navigator.
-      if (_inDonation) return;
       final size = MediaQuery.sizeOf(context);
       final isFullscreen =
           _fullSize == null ||
@@ -177,20 +161,12 @@ class _WaitDialogState extends State<_WaitDialog> with WidgetsBindingObserver {
     widget.onCancel();
   }
 
-  Future<void> _openDonations() async {
-    setState(() => _inDonation = true);
-    await Navigator.of(context).push(
-      CupertinoPageRoute(builder: (_) => const DonateScreen()),
-    );
-    if (mounted) setState(() => _inDonation = false);
-  }
-
   @override
   Widget build(BuildContext context) {
     return PopScope(
       canPop: false,
       child: CupertinoAlertDialog(
-        title: Text(DonationLinks.isConfigured ? 'Want to donate?' : 'Sponsor'),
+        title: const Text('Sponsor'),
         content: Column(
           children: [
             const SizedBox(height: 12),
@@ -198,73 +174,39 @@ class _WaitDialogState extends State<_WaitDialog> with WidgetsBindingObserver {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                color: (DonationLinks.isConfigured
-                        ? const Color(0xFFFF5E5B)
-                        : const Color(0xFF0A84FF))
-                    .withOpacity(0.12),
+                color: const Color(0xFF0A84FF).withOpacity(0.12),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                DonationLinks.isConfigured
-                    ? CupertinoIcons.heart_fill
-                    : CupertinoIcons.clock_fill,
-                color: DonationLinks.isConfigured
-                    ? const Color(0xFFFF5E5B)
-                    : const Color(0xFF0A84FF),
+              child: const Icon(
+                CupertinoIcons.clock_fill,
+                color: Color(0xFF0A84FF),
                 size: 34,
               ),
             ),
             const SizedBox(height: 16),
-            if (DonationLinks.isConfigured) ...[
-              const Text(
-                'Unplug is free and always will be.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'If it has helped, you can chip in. The wait is the same either way.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: Colors.white54),
-              ),
-              const SizedBox(height: 6),
-              CupertinoButton(
-                padding: EdgeInsets.zero,
-                onPressed: _openDonations,
-                child: Text(
-                  'Donate',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: CupertinoTheme.of(context).primaryColor,
-                  ),
+            const Text(
+              'Build & buy your own custom watch',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 2),
+            GestureDetector(
+              onTap: () async {
+                final uri = Uri.parse('https://yourwatch.no');
+                if (await canLaunchUrl(uri)) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
+              },
+              child: Text(
+                'at yourwatch.no',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: CupertinoTheme.of(context).primaryColor,
+                  decoration: TextDecoration.underline,
                 ),
               ),
-            ] else ...[
-              const Text(
-                'Build & buy your own custom watch',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 2),
-              GestureDetector(
-                onTap: () async {
-                  final uri = Uri.parse('https://yourwatch.no');
-                  if (await canLaunchUrl(uri)) {
-                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                  }
-                },
-                child: Text(
-                  'at yourwatch.no',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: CupertinoTheme.of(context).primaryColor,
-                    decoration: TextDecoration.underline,
-                  ),
-                ),
-              ),
-            ],
+            ),
             const SizedBox(height: 20),
             Text(
               _paused
