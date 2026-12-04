@@ -106,6 +106,8 @@ You can revoke all three, any time, in Android Settings.
 
 Make a group, put some apps in it, pick a limit. `0` means blocked immediately — useful for the app you keep saying you'll stop opening.
 
+Then allow restricted settings, on Android 13 or newer. Android hides the accessibility toggle for any app it didn't install from a store, so the switch you need looks greyed out. Open **Settings → Apps → Unplug**, tap the three-dot menu, and choose **Allow restricted settings** — it may ask for your PIN, pattern or fingerprint. Skip this and the next step looks impossible, which reads exactly like a broken app rather than a locked switch.
+
 Then enable the accessibility service. **Unplug does nothing without it.** This is the part most people skip, and then wonder why nothing happens.
 
 <details>
