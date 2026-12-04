@@ -9,13 +9,12 @@
 </p>
 
 <p align="center">
-  <a href="https://whattff.github.io/Unplug/">whattff.github.io/Unplug</a> — screenshots, install steps, and the FAQ
-</p>
-
-<p align="center">
 <a href="https://rookieenough.github.io/Orion-Data/app/?id=unplug"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" alt="Get it on Orion Store" width="180"></a>
   <a href="https://github.com/WhatTFF/Unplug/releases/latest">
     <img src="https://img.shields.io/badge/Download-APK-brightgreen?style=for-the-badge&logo=android" alt="Download APK">
+  </a>
+  <a href="https://whattff.github.io/Unplug/">
+    <img src="https://img.shields.io/badge/Website-whattff.github.io%2FUnplug-blue?style=for-the-badge" alt="Website">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge&logo=gnu" alt="License: GPL-3.0">
@@ -26,7 +25,7 @@
 </p>
 
 <p align="center">
-  <strong>Version 2.3.2</strong> · Android 7.0+ · Free · Open source · No accounts
+  <strong>Version 2.3.3</strong> · Android 7.0+ · Free · Open source · No accounts
 </p>
 
 ---
@@ -77,25 +76,21 @@ There's no Play Store listing. Get the APK from the
 [releases page](https://github.com/WhatTFF/Unplug/releases/latest), or install it from the
 [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=unplug).
 
-**2.3.2 is the current release, and the banner will offer it.** It fixes a
-silent failure in the limiter: on a phone with the reset hour set late in the
-day, an app whose time was used up could open with no lock screen, no open gate
-and no break reminder between midnight and the reset hour. Nothing about how
-limits are counted has changed, and no setting needs to be re-entered.
-
-It also adds an optional way to [support the project](#support-it) — a Ko-fi
-link in Settings, on the wait screen, and once after your first week. Nothing is
-paid, gated or unlocked; the app is identical either way.
-
-The update banner still has the **Update via Orion Store instead** button added
-in 2.3.1, which opens the
-[Orion Store listing](https://rookieenough.github.io/Orion-Data/app/?id=unplug)
+**2.3.3 is the current release, and the banner will offer it.** The update
+banner now has a second button, **Update via Orion Store instead**, which opens
+the [Orion Store listing](https://rookieenough.github.io/Orion-Data/app/?id=unplug)
 in your browser — the same APK, for anyone who would rather let the store they
 installed from handle the update. The in-app downloader is unchanged and still
-the default. Everything from 2.3.0 is included.
+the default.
+
+**2.3.3 fixes:** Snapchat opening a chat no longer gets blocked as Spotlight.
+Snapchat added a "Spotlight" button in the top chat bar, and the blocker was
+matching its text even though it isn't the active tab. Blockers now only match
+the selected/active tab, so chats stay open while the real Spotlight tab still
+gets blocked. Everything from 2.3.2 is included.
 
 - Android 7.0 or newer
-- ~49 MB
+- ~51 MB
 - You'll need to allow your browser to "install unknown apps"
 
 **Your phone will warn you. That's expected, and it's about the app, not you.** Google Play Protect flags any app it hasn't seen before — Unplug is new and has almost no installs, so it has no reputation with Google. The warning means *"I don't know this app"*, **not** *"I found something bad"*.
@@ -173,7 +168,7 @@ Both lengths are adjustable, independently. Same payout either way — a longer 
 <details>
 <summary><strong>About the wait screen</strong></summary>
 
-It's a plain timer, not an ad. There's no ad SDK in this app and no ad network it talks to. The dialog asks **"Want to donate?"** and links to [Ko-fi](https://ko-fi.com/whattff). It makes no network requests until you tap it, and the countdown freezes while that page is open and resumes where it stopped — reading it costs you nothing. In a build where the donation link is unset, the same slot falls back to our own shop, [yourwatch.no](https://yourwatch.no), where we sell custom watches.
+It's a plain timer, not an ad. There's no ad SDK in this app and no ad network it talks to. The dialog shows a link to our own shop, [yourwatch.no](https://yourwatch.no), where we sell custom watches. It makes no network requests. If you tap the link, your browser opens and that's the entire interaction.
 
 If that bothers you: it's there because the wait has to be worth something to us, and this was the honest version of that. The alternative was an ad SDK, and we decided that was worse.
 </details>
@@ -247,8 +242,6 @@ Unplug checks for new versions on its own. When there's one, a blue banner appea
 
 Tap it and Unplug downloads the APK itself and hands it to Android's installer. You stay in the app, confirm the install, and that's it — no browser, no release page, no hunting through a file manager.
 
-The banner also has a second button: **Update via Orion Store instead**. It opens the [Orion Store listing](https://rookieenough.github.io/Orion-Data/app/?id=unplug) in your browser, where the same APK is served. Use it if you installed from Orion and would rather let the store handle updates, or if the in-app install permission is giving you trouble. The in-app downloader is unchanged and still the default — the store button never starts a download by itself.
-
 The first time you do this, Android will ask permission for Unplug to install apps. That's the one permission this release adds. Grant it once, from the screen it sends you to, and every later update is a single tap.
 
 If the download fails — bad connection, captive wifi, the release pulled — the banner says so and offers to open the release page in your browser instead. The old way still works; it's just no longer the way.
@@ -266,26 +259,6 @@ The banner only shows when there's genuinely something newer, and you can dismis
 - **Otherwise:** the check is throttled to once every 30 minutes, and a fresh app start always checks straight away. Force-close and reopen, then give it a few seconds.
 - Still nothing? `adb logcat -s Unplug: UpdateChecker` prints every HTTP response the checker gets, including rate-limit errors.
 </details>
-
----
-
-## Support it
-
-Unplug is free, GPL-3.0, and has no ads, no account and no paid tier. If it has
-helped, you can chip in any amount at **[ko-fi.com/whattff](https://ko-fi.com/whattff)**.
-
-That link is offered in three places, all of them dismissible and none of them a
-gate:
-
-- **Settings → Support → Donate**, above About
-- **The wait screen**, as "Want to donate?" — the countdown freezes while you
-  read the page and resumes where it left off, so looking costs you nothing
-- **Once, a week after you first launch it** — "A week with Unplug". The flag is
-  written before the dialog opens, so it cannot become a recurring nag
-
-Nothing is unlocked by donating and nothing is taken away for skipping it. The
-link lives in `lib/services/donation_links.dart`; leave it empty and no donation
-UI renders at all, which is how a build is cut before an account exists.
 
 ---
 

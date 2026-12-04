@@ -6,6 +6,13 @@ class BannedFeature {
   final List<String> contentKeywords;
   final String? activityPattern;
 
+  /// When true, a keyword match only counts if the matched node is the
+  /// active/selected tab (or has a selected ancestor). Stops a tab label or
+  /// button that merely appears on another screen — e.g. Snapchat's new
+  /// "Spotlight" button in the top chat bar — from falsely triggering the
+  /// blocker while the user is actually in a chat.
+  final bool requireSelectedTab;
+
   BannedFeature({
     required this.id,
     required this.name,
@@ -13,6 +20,7 @@ class BannedFeature {
     this.isEnabled = true,
     required this.contentKeywords,
     this.activityPattern,
+    this.requireSelectedTab = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -22,6 +30,7 @@ class BannedFeature {
     'isEnabled': isEnabled,
     'contentKeywords': contentKeywords,
     if (activityPattern != null) 'activityPattern': activityPattern,
+    if (requireSelectedTab) 'requireSelectedTab': true,
   };
 
   factory BannedFeature.fromJson(Map<String, dynamic> json) => BannedFeature(
@@ -33,6 +42,7 @@ class BannedFeature {
         ? List<String>.from(json['contentKeywords'] as List)
         : [],
     activityPattern: json['activityPattern'] as String?,
+    requireSelectedTab: json['requireSelectedTab'] as bool? ?? false,
   );
 }
 
