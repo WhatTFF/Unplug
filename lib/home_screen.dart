@@ -447,6 +447,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// Sends the user to the Orion Store listing instead of installing in-app.
+  ///
+  /// Both routes lead to the same APK; the store is for people who would rather
+  /// let something they already use handle the update, or who have trouble with
+  /// the "install unknown apps" permission.
+  Future<void> _openOrionStore() async {
+    final uri = Uri.parse(orionStoreUrl);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
   Future<void> _startUpdateDownload() async {
     final info = _updateInfo;
     if (info == null) return;
@@ -567,6 +579,39 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                 ),
               ],
+              const SizedBox(height: 10),
+              // Its own tap target, nested inside the banner-wide download
+              // gesture. The inner recogniser wins the arena, so tapping the
+              // store button never also starts a download.
+              Align(
+                alignment: Alignment.centerLeft,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _openOrionStore,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.white24),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(CupertinoIcons.bag, size: 13, color: Colors.white70),
+                        SizedBox(width: 6),
+                        Text(
+                          'Update via Orion Store instead',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),

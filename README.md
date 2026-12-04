@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <strong>Version 2.3.0</strong> · Android 7.0+ · Free · Open source · No accounts
+  <strong>Version 2.3.1</strong> · Android 7.0+ · Free · Open source · No accounts
 </p>
 
 ---
@@ -76,7 +76,12 @@ There's no Play Store listing. Get the APK from the
 [releases page](https://github.com/WhatTFF/Unplug/releases/latest), or install it from the
 [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=unplug).
 
-**2.3.0 is the current release, and the banner will offer it.** It adds per-group time alerts — a notification when a group has 15 minutes or 50% of its limit left, or whatever you pick — and stops the open gate reopening in a loop when a search bar or keyboard appears. Everything from 2.2.9 is included.
+**2.3.1 is the current release, and the banner will offer it.** The update
+banner now has a second button, **Update via Orion Store instead**, which opens
+the [Orion Store listing](https://rookieenough.github.io/Orion-Data/app/?id=unplug)
+in your browser — the same APK, for anyone who would rather let the store they
+installed from handle the update. The in-app downloader is unchanged and still
+the default. Everything from 2.3.0 is included.
 
 - Android 7.0 or newer
 - ~49 MB

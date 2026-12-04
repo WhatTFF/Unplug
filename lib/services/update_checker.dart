@@ -6,6 +6,15 @@ import 'package:meta/meta.dart';
 
 import '../generated/app_version.dart';
 
+/// Listing for this app on Orion Store.
+///
+/// The in-app updater is still the primary path — it installs without a browser
+/// in the way — but Orion Store is where many users first found the app and is
+/// the update route they already trust. The banner offers it as an alternative
+/// rather than replacing the downloader.
+const String orionStoreUrl =
+    'https://rookieenough.github.io/Orion-Data/app/?id=unplug';
+
 class UpdateInfo {
   final String latestVersion;
   final String downloadUrl;
