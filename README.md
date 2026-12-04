@@ -236,6 +236,8 @@ Unplug checks for new versions on its own. When there's one, a blue banner appea
 
 Tap it and Unplug downloads the APK itself and hands it to Android's installer. You stay in the app, confirm the install, and that's it — no browser, no release page, no hunting through a file manager.
 
+The banner also has a second button: **Update via Orion Store instead**. It opens the [Orion Store listing](https://rookieenough.github.io/Orion-Data/app/?id=unplug) in your browser, where the same APK is served. Use it if you installed from Orion and would rather let the store handle updates, or if the in-app install permission is giving you trouble. The in-app downloader is unchanged and still the default — the store button never starts a download by itself.
+
 The first time you do this, Android will ask permission for Unplug to install apps. That's the one permission this release adds. Grant it once, from the screen it sends you to, and every later update is a single tap.
 
 If the download fails — bad connection, captive wifi, the release pulled — the banner says so and offers to open the release page in your browser instead. The old way still works; it's just no longer the way.
