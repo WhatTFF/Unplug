@@ -9,6 +9,10 @@
 </p>
 
 <p align="center">
+  <a href="https://whattff.github.io/Unplug/">whattff.github.io/Unplug</a> — screenshots, install steps, and the FAQ
+</p>
+
+<p align="center">
 <a href="https://rookieenough.github.io/Orion-Data/app/?id=unplug"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" alt="Get it on Orion Store" width="180"></a>
   <a href="https://github.com/WhatTFF/Unplug/releases/latest">
     <img src="https://img.shields.io/badge/Download-APK-brightgreen?style=for-the-badge&logo=android" alt="Download APK">
