@@ -168,7 +168,7 @@ Both lengths are adjustable, independently. Same payout either way — a longer 
 <details>
 <summary><strong>About the wait screen</strong></summary>
 
-It's a plain timer, not an ad. There's no ad SDK in this app and no ad network it talks to. The dialog shows a link to our own shop, [yourwatch.no](https://yourwatch.no), where we sell custom watches. It makes no network requests. If you tap the link, your browser opens and that's the entire interaction.
+It's a plain timer, not an ad. There's no ad SDK in this app and no ad network it talks to. The dialog asks **"Want to donate?"** and links to [Ko-fi](https://ko-fi.com/whattff). It makes no network requests until you tap it, and the countdown freezes while that page is open and resumes where it stopped — reading it costs you nothing.
 
 If that bothers you: it's there because the wait has to be worth something to us, and this was the honest version of that. The alternative was an ad SDK, and we decided that was worse.
 </details>
@@ -259,6 +259,24 @@ The banner only shows when there's genuinely something newer, and you can dismis
 - **Otherwise:** the check is throttled to once every 30 minutes, and a fresh app start always checks straight away. Force-close and reopen, then give it a few seconds.
 - Still nothing? `adb logcat -s Unplug: UpdateChecker` prints every HTTP response the checker gets, including rate-limit errors.
 </details>
+
+---
+
+## Support it
+
+Unplug is free, GPL-3.0, and has no ads, no account and no paid tier. If it has
+helped, you can chip in any amount at **[ko-fi.com/whattff](https://ko-fi.com/whattff)**.
+
+That link is offered in three places, all of them dismissible and none of them a
+gate:
+
+- **Settings → Support → Donate**, above About
+- **The wait screen**, as "Want to donate?" — the countdown freezes while you
+  read the page and resumes where it left off, so looking costs you nothing
+- **Once, a week after you first launch it** — "A week with Unplug". The flag is
+  written before the dialog opens, so it cannot become a recurring nag
+
+Nothing is unlocked by donating and nothing is taken away for skipping it.
 
 ---
 
