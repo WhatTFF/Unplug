@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <strong>Version 2.3.3</strong> · Android 7.0+ · Free · Open source · No accounts
+  <strong>Version 2.3.4</strong> · Android 7.0+ · Free · Open source · No accounts
 </p>
 
 ---
@@ -76,18 +76,42 @@ There's no Play Store listing. Get the APK from the
 [releases page](https://github.com/WhatTFF/Unplug/releases/latest), or install it from the
 [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=unplug).
 
-**2.3.3 is the current release, and the banner will offer it.** The update
-banner now has a second button, **Update via Orion Store instead**, which opens
-the [Orion Store listing](https://rookieenough.github.io/Orion-Data/app/?id=unplug)
-in your browser — the same APK, for anyone who would rather let the store they
-installed from handle the update. The in-app downloader is unchanged and still
-the default.
+**2.3.4 is the current release, and the banner will offer it.** The update
+banner has two extra buttons besides tap-to-update:
 
-**2.3.3 fixes:** Snapchat opening a chat no longer gets blocked as Spotlight.
+- **Update via Orion Store** opens the
+  [Orion Store listing](https://rookieenough.github.io/Orion-Data/app/?id=unplug)
+  in your browser — the same APK, for anyone who would rather let the store they
+  installed from handle the update. Orion has to ingest each release before it
+  lists it, so its copy of a brand-new version is normally a little behind the
+  banner. The banner is the first place a release appears.
+- **Install manually from web** opens the release page in your browser. It is
+  there all the time, for the occasional device where in-app installs are
+  blocked outright.
+
+The in-app downloader is still the default. The first time you use it, Android
+sends you to the **"Install unknown apps"** screen for Unplug — grant it there
+and come back, and the app picks the install back up with the APK it already
+downloaded. Nothing needs downloading twice. If the install genuinely fails,
+the banner says so and offers a retry rather than quietly sending you to a
+browser.
+
+**2.3.4 fixes the first-update flow.** Before this, granting that "install
+unknown apps" permission and coming back was reported as a failed install, with
+a link to the release page as the only way out. Now the app notices the grant,
+continues the install it was already holding, and keeps the download instead of
+starting it again. A real failure says "install failed — tap to try again" and
+sits next to **Install manually from web**, so the browser is a choice rather
+than a dead end. The wait dialog's watch-shop promo is gone; the only link on it
+is the [Ko-fi donation page](https://ko-fi.com/whattff). A week after the first
+launch, Unplug asks once whether it has helped — one prompt, never again.
+Everything from 2.3.3 is included.
+
+**2.3.3 fixed:** Snapchat opening a chat no longer gets blocked as Spotlight.
 Snapchat added a "Spotlight" button in the top chat bar, and the blocker was
-matching its text even though it isn't the active tab. Blockers now only match
-the selected/active tab, so chats stay open while the real Spotlight tab still
-gets blocked. Everything from 2.3.2 is included.
+matching its text even though it isn't the active tab. Blockers only match the
+selected/active tab, so chats stay open while the real Spotlight tab still gets
+blocked.
 
 - Android 7.0 or newer
 - ~51 MB

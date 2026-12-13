@@ -17,6 +17,15 @@ class MainActivity : FlutterActivity() {
 
     private val CHANNEL = "app_closure"
     private val APK_CHANNEL = "unplug/apk"
+
+    // Results of "installApk". Strings rather than a boolean because "the
+    // permission is missing, I sent the user to Settings" and "the installer
+    // would not open" are different events: the first is a step in a flow the
+    // user can finish, the second is the only one worth an error.
+    private val INSTALL_HANDED_OFF = "handed_off"
+    private val INSTALL_NEEDS_PERMISSION = "needs_permission"
+    private val INSTALL_FAILED = "failed"
+
     private var channel: MethodChannel? = null
     private var apkChannel: MethodChannel? = null
     private var pendingApp: String? = null
@@ -99,18 +108,20 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "installApk" -> {
                     val path = call.argument<String>("path")
-                    if (path.isNullOrEmpty()) { result.success(false); return@setMethodCallHandler }
+                    if (path.isNullOrEmpty()) { result.success(INSTALL_FAILED); return@setMethodCallHandler }
                     val file = File(path)
-                    if (!file.exists()) { result.success(false); return@setMethodCallHandler }
+                    if (!file.exists()) { result.success(INSTALL_FAILED); return@setMethodCallHandler }
                     // The per-app "allow from this source" grant cannot be
                     // requested from here — Android only ever shows it from
-                    // Settings. Send the user there and report the failure, so
-                    // Dart can say something truthful instead of appearing to
-                    // have done nothing.
+                    // Settings. Send the user there and say so, so Dart can
+                    // tell that answer apart from a real failure. Those two
+                    // used to be the same boolean, and the consequence was
+                    // that granting the permission and coming back looked
+                    // like a broken install.
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
                         !packageManager.canRequestPackageInstalls()) {
                         openInstallPermissionSettings()
-                        result.success(false)
+                        result.success(INSTALL_NEEDS_PERMISSION)
                         return@setMethodCallHandler
                     }
                     try {
@@ -123,10 +134,19 @@ class MainActivity : FlutterActivity() {
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         }
                         startActivity(intent)
-                        result.success(true)
+                        result.success(INSTALL_HANDED_OFF)
                     } catch (e: Exception) {
-                        result.success(false)
+                        result.success(INSTALL_FAILED)
                     }
+                }
+                "canInstallApk" -> {
+                    // Checked on resume: the user may have just granted the
+                    // permission in Settings, and the install that was waiting
+                    // on it can then finish without another download.
+                    result.success(
+                        Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+                            packageManager.canRequestPackageInstalls()
+                    )
                 }
                 "openInstallPermissionSettings" -> {
                     openInstallPermissionSettings()

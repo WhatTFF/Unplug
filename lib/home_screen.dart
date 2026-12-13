@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
+import 'dart:io';
 import 'lock_screen_popup.dart';
 import 'onboarding_screen.dart';
 import 'donate_screen.dart';
@@ -40,6 +41,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   double? _downloadProgress;
   String? _updateError;
   bool _installHandedOff = false;
+
+  /// APK already fetched for [_downloadedVersion].
+  ///
+  /// Kept across attempts on purpose. The first update on a fresh install goes
+  /// through the "allow install unknown apps" screen, and making the user
+  /// download ~50 MB again to retry after granting it would be punishing them
+  /// for following the instructions.
+  File? _downloadedApk;
+  String? _downloadedVersion;
+
+  /// True while the user is off granting the install permission, so returning
+  /// to the app can finish the install instead of asking them to start over.
+  bool _awaitingInstallPermission = false;
 
   @override
   void initState() {
@@ -183,9 +197,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      // Still recorded as handed off after a resume means the user backed out
+      // of the system installer — a completed install would have restarted the
+      // app on the new version. Clearing it lets the banner offer the install
+      // again instead of claiming it is in progress. Cheap either way: the APK
+      // is in the cache, so a retry does not download anything.
+      if (_installHandedOff) {
+        setState(() => _installHandedOff = false);
+      }
       _loadUsage();
       _checkUpdate();
+      _finishInstallIfAllowed();
     }
+  }
+
+  /// Continues an install that was waiting on the "install unknown apps" grant.
+  ///
+  /// The user left for Settings, granted it and came back. Nothing about that
+  /// is a failure, so the app must not report one — it re-opens the installer
+  /// with the APK already in the cache. If the grant is still missing the
+  /// banner keeps waiting, without an error the user cannot act on.
+  Future<void> _finishInstallIfAllowed() async {
+    if (!_awaitingInstallPermission) return;
+    final file = _downloadedApk;
+    if (file == null) return;
+    if (!await ApkDownloader.canInstall()) return;
+    if (!mounted || !_awaitingInstallPermission) return;
+    await _installDownloaded();
   }
 
   Future<void> _loadUsage() async {
@@ -513,9 +551,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _startUpdateDownload() async {
     final info = _updateInfo;
     if (info == null) return;
+
+    // The APK for this exact version is already on disk — from an attempt that
+    // stopped at the permission screen. Re-downloading it would be the wrong
+    // answer to a permission prompt that costs ~50 MB to answer.
+    final cached = _downloadedApk;
+    if (cached != null &&
+        _downloadedVersion == info.latestVersion &&
+        await cached.exists()) {
+      await _installDownloaded();
+      return;
+    }
+
+    _updateError = null;
+    _awaitingInstallPermission = false;
     setState(() {
       _downloadProgress = 0.0;
-      _updateError = null;
       _installHandedOff = false;
     });
     try {
@@ -526,24 +577,44 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         },
       );
       if (!mounted) return;
+      _downloadedApk = file;
+      _downloadedVersion = info.latestVersion;
       setState(() => _downloadProgress = null);
-      final handedOff = await ApkDownloader.install(file);
-      if (!mounted) return;
-      if (handedOff) {
-        setState(() => _installHandedOff = true);
-      } else {
-        // The install permission is not granted yet — MainActivity has already
-        // sent the user to the right settings screen. Say what happened rather
-        // than closing the dialog on them.
-        setState(() => _updateError =
-            'Turn on "Install unknown apps" for Unplug, then tap to finish updating.');
-      }
+      await _installDownloaded();
     } on ApkDownloadException catch (e) {
       if (!mounted) return;
       setState(() {
         _downloadProgress = null;
         _updateError = e.message;
       });
+    }
+  }
+
+  /// Hands [_downloadedApk] to the installer and records what came back.
+  Future<void> _installDownloaded() async {
+    final file = _downloadedApk;
+    if (file == null || !mounted) return;
+    _awaitingInstallPermission = false;
+    setState(() {
+      _updateError = null;
+      _installHandedOff = false;
+    });
+
+    final outcome = await ApkDownloader.install(file);
+    if (!mounted) return;
+
+    switch (outcome) {
+      case InstallOutcome.handedOff:
+        setState(() => _installHandedOff = true);
+      case InstallOutcome.needsPermission:
+        // MainActivity has already opened the "allow from this source" screen.
+        // This is a step in the flow, not a failure: flag it so the resume after
+        // Settings picks the install back up where it stopped.
+        _awaitingInstallPermission = true;
+        setState(() => _updateError = null);
+      case InstallOutcome.failed:
+        setState(() => _updateError =
+            'Install failed — tap to try again, or install it from the web.');
     }
   }
 
@@ -617,51 +688,44 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
               ],
               if (_updateError != null) ...[
-                const SizedBox(height: 10),
-                GestureDetector(
-                  onTap: _openReleasePage,
-                  child: Text(
-                    'Open the release page in your browser instead →',
-                    style: TextStyle(
-                      color: const Color(0xFF0A84FF).withOpacity(0.9),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                const SizedBox(height: 8),
+                Text(
+                  _updateError!,
+                  style: const TextStyle(color: Color(0xFFFF9F0A), fontSize: 12, height: 1.3),
                 ),
               ],
               const SizedBox(height: 10),
-              // Its own tap target, nested inside the banner-wide download
-              // gesture. The inner recogniser wins the arena, so tapping the
-              // store button never also starts a download.
-              Align(
-                alignment: Alignment.centerLeft,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _openOrionStore,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.white24),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(CupertinoIcons.bag, size: 13, color: Colors.white70),
-                        SizedBox(width: 6),
-                        Text(
-                          'Update via Orion Store instead',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
+              // Each of these is its own tap target, nested inside the
+              // banner-wide download gesture. The inner recogniser wins the
+              // arena, so neither button ever also starts a download.
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _BannerButton(
+                    icon: CupertinoIcons.bag,
+                    label: 'Update via Orion Store',
+                    onTap: _openOrionStore,
                   ),
-                ),
+                  // Reachable whether or not something went wrong: the in-app
+                  // route can also be blocked by device policy, and a browser is
+                  // then the only way through.
+                  _BannerButton(
+                    icon: CupertinoIcons.arrow_down_doc,
+                    label: 'Install manually from web',
+                    onTap: _openReleasePage,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              // Orion has to ingest each release before listing it, so its
+              // copy of a brand-new version is normally a little behind. Said
+              // here, next to the button, because "the store still shows the
+              // old version" otherwise reads as the store being broken.
+              const Text(
+                'Orion Store can take a little while to list a new release — '
+                'this banner is the first place it appears.',
+                style: TextStyle(color: Colors.white30, fontSize: 11, height: 1.3),
               ),
             ],
           ),
@@ -673,7 +737,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String _bannerSubtitle(bool downloading) {
     if (downloading) return 'Downloading… ${(_downloadProgress! * 100).round()}%';
     if (_installHandedOff) return 'Confirm the install to finish';
+    // Not an error, and not something to tap: the app is waiting for the user
+    // to finish granting the permission in the screen that is already open.
+    if (_awaitingInstallPermission) {
+      return 'Allow installs for Unplug, then come back — the download is kept';
+    }
     if (_updateError != null) return 'Tap to try again';
+    if (_downloadedApk != null && _downloadedVersion == _updateInfo?.latestVersion) {
+      return 'Tap to install the update';
+    }
     return 'Tap to download and install';
   }
 
@@ -699,6 +771,49 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           const SizedBox(width: 10),
           Expanded(child: _StatCard(label: 'Active', value: '${_groups.length - exhausted}', icon: CupertinoIcons.checkmark_circle_fill, color: const Color(0xFF30D158))),
         ],
+      ),
+    );
+  }
+}
+
+class _BannerButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _BannerButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.white24),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13, color: Colors.white70),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

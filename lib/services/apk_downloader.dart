@@ -111,18 +111,43 @@ class ApkDownloader {
 
   /// Asks Android to install [file].
   ///
-  /// Returns false when the user has not yet allowed this app to install
-  /// packages, in which case [openInstallPermissionSettings] has been called
-  /// to send them there — the system prompt cannot be raised from here.
-  static Future<bool> install(File file) async {
+  /// The three outcomes are deliberately distinct. Collapsing them into a
+  /// boolean — which this used to do — meant "you have not granted the install
+  /// permission yet, and I have opened the screen that grants it" was reported
+  /// to the user as a failed install. On a first update that sent people who
+  /// had done exactly the right thing straight to the browser fallback.
+  static Future<InstallOutcome> install(File file) async {
     try {
-      final granted = await _channel.invokeMethod<bool>('installApk', {
+      final outcome = await _channel.invokeMethod<String>('installApk', {
         'path': file.path,
       });
-      return granted ?? false;
+      switch (outcome) {
+        case 'handed_off':
+          return InstallOutcome.handedOff;
+        case 'needs_permission':
+          return InstallOutcome.needsPermission;
+        default:
+          return InstallOutcome.failed;
+      }
     } on MissingPluginException {
-      return false;
+      return InstallOutcome.failed;
     } on PlatformException {
+      return InstallOutcome.failed;
+    }
+  }
+
+  /// Whether this app may currently open the package installer.
+  ///
+  /// Asked on resume, after [install] returned
+  /// [InstallOutcome.needsPermission] and the user went to the settings screen.
+  /// If they granted it, the install can be resumed with the file that is
+  /// already on disk. On error this says false: waiting one more resume is
+  /// better than opening an installer that cannot work.
+  static Future<bool> canInstall() async {
+    try {
+      final allowed = await _channel.invokeMethod<bool>('canInstallApk');
+      return allowed ?? false;
+    } catch (_) {
       return false;
     }
   }
@@ -171,4 +196,18 @@ class ApkDownloadException implements Exception {
   const ApkDownloadException(this.message);
   @override
   String toString() => message;
+}
+
+/// What the package installer did with a downloaded APK.
+enum InstallOutcome {
+  /// The system installer was opened. The user still has to confirm it.
+  handedOff,
+
+  /// This app is not allowed to install packages yet. The settings screen for
+  /// that permission has already been opened; the install can continue once
+  /// the user returns, without downloading anything again.
+  needsPermission,
+
+  /// The installer could not be opened at all.
+  failed,
 }
