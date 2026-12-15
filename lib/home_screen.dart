@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
@@ -6,7 +7,6 @@ import 'dart:io';
 import 'lock_screen_popup.dart';
 import 'onboarding_screen.dart';
 import 'donate_screen.dart';
-import 'settings_screen.dart';
 import 'services/app_closure_handler.dart';
 import 'services/donation_links.dart';
 import 'services/usage_tracker.dart';
@@ -16,7 +16,15 @@ import 'services/apk_downloader.dart';
 import 'models/app_group.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({Key? key}) : super(key: key);
+  /// Bumped by the tab shell when this tab becomes visible again.
+  ///
+  /// Settings saves every change the moment it is made and knows nothing about
+  /// the dashboard, so this is the one signal that crosses between the two
+  /// tabs. Minute-old usage numbers on a screen the user just came back to
+  /// would otherwise be stale until the minute timer fired.
+  final ValueListenable<int>? refresh;
+
+  const HomeScreen({Key? key, this.refresh}) : super(key: key);
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -60,6 +68,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _groups = _storage.loadGroups();
+    widget.refresh?.addListener(_onExternalRefresh);
     _loadUsage();
     _refreshTimer = Timer.periodic(const Duration(seconds: 60), (_) => _loadUsage());
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -188,6 +197,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.refresh?.removeListener(_onExternalRefresh);
     _refreshTimer?.cancel();
     _updateCheckTimer?.cancel();
     super.dispose();
@@ -226,9 +236,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await _installDownloaded();
   }
 
+  /// Re-reads groups and usage after the settings tab reported a change.
+  void _onExternalRefresh() {
+    setState(() => _groups = _storage.loadGroups());
+    _loadUsage();
+  }
+
   Future<void> _loadUsage() async {
     if (!mounted) return;
-    setState(() => _loading = true);
+    // Only the first load shows the spinner. A refresh after a settings change
+    // already has data on screen, and blanking the list to fetch the same rows
+    // back reads as the app reloading itself for no reason.
+    if (_usageMinutes.isEmpty) setState(() => _loading = true);
     Map<String, int> usage = {};
     int total = 0;
     for (var group in _groups) {
@@ -273,22 +292,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                // The gear that opened settings is the Settings tab in the
+                // floating bar now. What is left here is the manual refresh,
+                // which re-tapping the Home tab also does.
                 CupertinoButton(
                   padding: EdgeInsets.zero,
                   onPressed: _loadUsage,
                   child: const Icon(CupertinoIcons.arrow_clockwise, color: Colors.white54, size: 20),
-                ),
-                CupertinoButton(
-                  padding: EdgeInsets.zero,
-                  onPressed: () async {
-                    await Navigator.of(context).push(
-                      CupertinoPageRoute(builder: (_) => const SettingsScreen()),
-                    );
-                    // Reload groups after returning from settings (user may have changed limits)
-                    setState(() { _groups = _storage.loadGroups(); });
-                    _loadUsage();
-                  },
-                  child: const Icon(CupertinoIcons.settings, color: Colors.white),
                 ),
               ],
             ),
@@ -416,33 +426,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                        ),
                      ),
                    ),
-                const SizedBox(height: 24),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [BoxShadow(color: const Color(0xFF0A84FF).withOpacity(0.25), blurRadius: 20, offset: const Offset(0, 4))],
-                    ),
-                    child: CupertinoButton.filled(
-                      borderRadius: BorderRadius.circular(14),
-                      onPressed: () async {
-                        await Navigator.of(context).push(CupertinoPageRoute(builder: (_) => const SettingsScreen()));
-                        setState(() { _groups = _storage.loadGroups(); });
-                        _loadUsage();
-                      },
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(CupertinoIcons.slider_horizontal_3, size: 18),
-                          SizedBox(width: 8),
-                          Text('Manage App Groups', style: TextStyle(fontWeight: FontWeight.bold)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 48),
+                // Room for the floating bar, which sits over the bottom of the
+                // list. Larger than the bar plus its shadow so the last tile
+                // is never partly hidden behind it.
+                const SizedBox(height: 120),
               ]),
             ),
           ),

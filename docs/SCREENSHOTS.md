@@ -99,11 +99,12 @@ asks. **Close** appears once the prompt has had five seconds to land.
 
 ---
 
-## Locked settings
+## Settings
 
-Limits, groups and blockers behind a lock. Tightening is free; loosening asks
-for the wait or the challenge. The in-app tab blockers, the reward-to-time
-ratio, the daily reset hour and the settings lock all live on this one page.
+The settings index: groups, the in-app tab blockers, the reward-to-time ratio,
+the daily reset hour and the settings lock. Tap a group and its own page opens —
+limit, apps, open gate, break reminder, time alerts, bonus time. Tightening is
+free; loosening asks for the wait or the challenge.
 
 <p align="center">
   <img src="screenshots/settings.png" width="280" alt="Settings">
@@ -122,8 +123,8 @@ appears. Usage Access, Accessibility Service, Display over other apps.
 
 ### Groups and daily limits
 
-A group, the apps inside it, its daily limit, and the two optional catches —
-open gate and break reminder — at the bottom of the sheet.
+A group's own page: its daily limit, the apps inside it, and the optional
+catches — open gate, break reminder, time alerts.
 
 <img src="screenshots/coming-soon.svg" width="280" alt="Groups and limits — screenshot coming soon">
 

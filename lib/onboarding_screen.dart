@@ -1,7 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'services/app_closure_handler.dart';
-import 'home_screen.dart';
+import 'screens/root_screen.dart';
 import 'services/storage_service.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -63,7 +63,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with WidgetsBinding
     await StorageService().setOnboardingComplete();
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      CupertinoPageRoute(builder: (_) => const HomeScreen()),
+      CupertinoPageRoute(builder: (_) => const RootScreen()),
     );
   }
 

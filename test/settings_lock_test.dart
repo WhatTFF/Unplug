@@ -23,6 +23,10 @@ void main() {
     tester.view.physicalSize = const Size(1000, 3000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
+    // `pumpWidget` with an identical tree updates elements in place, so the
+    // previous route stack would survive and a helper that thinks it is looking
+    // at the index would be looking at the page the last step left open.
+    await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(const CupertinoApp(home: SettingsScreen()));
     await tester.pumpAndSettle();
   }
@@ -86,18 +90,16 @@ void main() {
     // uninterrupted use and is challenged. It is a budget of uninterrupted
     // time, so it behaves exactly like the daily limit, not like the wait.
 
-    /// Both features live behind a group's action sheet, and the sheet also
-    /// holds "Edit Time Limit", so the row is targeted by its own label.
-    Finder groupRow(String label) => find.text(label).first;
-
-    Future<void> openFirstGroupSheet(WidgetTester tester) async {
+    /// Both features live on the group's own page now, which the group row in
+    /// settings opens.
+    Future<void> openFirstGroupPage(WidgetTester tester) async {
       await openSettings(tester);
       await tester.tap(find.text('Social Media').first);
       await tester.pumpAndSettle();
     }
 
-    /// The settings screen behind the sheet has its own Save button, so the
-    /// sheet's is targeted by the blue one — the screen's is green.
+    /// The group page has no Save button any more, so the sheet's Save is the
+    /// only one on screen.
     Finder sheetSave() => find.widgetWithText(
           CupertinoButton,
           'Save',
@@ -105,9 +107,10 @@ void main() {
 
     testWidgets('turning the open gate ON is free', (tester) async {
       await StorageService().setSettingsLockEnabled(true);
-      await openFirstGroupSheet(tester);
+      await openFirstGroupPage(tester);
 
-      await tester.tap(groupRow('Open Gate: Off'));
+      // The Open Gate row is a switch, and the only one on the group page.
+      await tester.tap(find.byType(CupertinoSwitch));
       await tester.pumpAndSettle();
 
       expect(find.text('Confirm Change'), findsNothing);
@@ -129,9 +132,9 @@ void main() {
           openGateEnabled: true,
         ),
       ]);
-      await openFirstGroupSheet(tester);
+      await openFirstGroupPage(tester);
 
-      await tester.tap(groupRow('Open Gate: On'));
+      await tester.tap(find.byType(CupertinoSwitch));
       await tester.pumpAndSettle();
 
       expect(find.text('Confirm Change'), findsOneWidget);
@@ -144,11 +147,12 @@ void main() {
 
     testWidgets('turning the break reminder ON is free', (tester) async {
       await StorageService().setSettingsLockEnabled(true);
-      await openFirstGroupSheet(tester);
+      await openFirstGroupPage(tester);
 
-      await tester.tap(groupRow('Break Reminder: Off'));
+      await tester.tap(find.text('Break Reminder'));
       await tester.pumpAndSettle();
-      expect(find.text('Break Reminder'), findsOneWidget);
+      expect(find.text('Break Reminder'), findsNWidgets(2),
+          reason: 'the group page keeps the row on screen behind the sheet');
       await tester.tap(find.byType(CupertinoSwitch).last);
       await tester.pumpAndSettle();
       await tester.tap(sheetSave());
@@ -169,9 +173,9 @@ void main() {
           breakReminderMinutes: 10,
         ),
       ]);
-      await openFirstGroupSheet(tester);
+      await openFirstGroupPage(tester);
 
-      await tester.tap(groupRow('Break Reminder: On (10m)'));
+      await tester.tap(find.text('Break Reminder'));
       await tester.pumpAndSettle();
 
       // Scroll the minute wheel up from 10 and save. More minutes before the
@@ -210,9 +214,9 @@ void main() {
           breakReminderMinutes: 10,
         ),
       ]);
-      await openFirstGroupSheet(tester);
+      await openFirstGroupPage(tester);
 
-      await tester.tap(groupRow('Break Reminder: On (10m)'));
+      await tester.tap(find.text('Break Reminder'));
       await tester.pumpAndSettle();
 
       // One row at a time down the minute wheel, so the landing value is the
@@ -253,9 +257,9 @@ void main() {
           breakReminderMinutes: 10,
         ),
       ]);
-      await openFirstGroupSheet(tester);
+      await openFirstGroupPage(tester);
 
-      await tester.tap(groupRow('Break Reminder: On (10m)'));
+      await tester.tap(find.text('Break Reminder'));
       await tester.pumpAndSettle();
       await tester.tap(sheetSave());
       await tester.pumpAndSettle();
@@ -276,9 +280,9 @@ void main() {
           breakReminderMinutes: 25,
         ),
       ]);
-      await openFirstGroupSheet(tester);
+      await openFirstGroupPage(tester);
 
-      await tester.tap(groupRow('Break Reminder: On (25m)'));
+      await tester.tap(find.text('Break Reminder'));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(CupertinoSwitch).last);
       await tester.pumpAndSettle();
@@ -312,9 +316,7 @@ void main() {
   // adding one makes the app noisier (free), removing one removes a warning
   // (challenged). Same rule the tab blockers and interstitials follow.
   group('time alerts gate the direction that removes a warning', () {
-    Finder groupRow(String label) => find.text(label).first;
-
-    Future<void> openFirstGroupSheet(WidgetTester tester) async {
+    Future<void> openFirstGroupPage(WidgetTester tester) async {
       await openSettings(tester);
       await tester.tap(find.text('Social Media').first);
       await tester.pumpAndSettle();
@@ -322,9 +324,9 @@ void main() {
 
     testWidgets('adding the first alert is free', (tester) async {
       await StorageService().setSettingsLockEnabled(true);
-      await openFirstGroupSheet(tester);
+      await openFirstGroupPage(tester);
 
-      await tester.tap(groupRow('Time Alerts: Off'));
+      await tester.tap(find.text('Time Alerts'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('15 minutes left'));
       await tester.pumpAndSettle();
@@ -348,9 +350,9 @@ void main() {
           timeAlertMinutes: const [15],
         ),
       ]);
-      await openFirstGroupSheet(tester);
+      await openFirstGroupPage(tester);
 
-      await tester.tap(groupRow('Time Alerts: On'));
+      await tester.tap(find.text('Time Alerts'));
       await tester.pumpAndSettle();
       await tester.tap(find.textContaining('15 minutes left'));
       await tester.pumpAndSettle();
@@ -374,6 +376,8 @@ void main() {
       // it off so the picker opens directly rather than behind a challenge.
       await StorageService().setSettingsLockEnabled(false);
       await openSettings(tester);
+      await tester.tap(find.text('Rewards').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Reward per Wait').first);
       await tester.pumpAndSettle();
     }
@@ -411,6 +415,8 @@ void main() {
     Future<void> openWaitPicker(WidgetTester tester) async {
       await StorageService().setSettingsLockEnabled(false);
       await openSettings(tester);
+      await tester.tap(find.text('Rewards').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Wait Duration').first);
       await tester.pumpAndSettle();
     }
@@ -567,13 +573,15 @@ void main() {
     Future<void> openLimitPicker(WidgetTester tester) async {
       await StorageService().setSettingsLockEnabled(true);
       await openGroupSheet(tester);
-      await tester.tap(find.text('Edit Time Limit').first);
+      await tester.tap(find.text('Daily Time Limit').first);
       await tester.pumpAndSettle();
     }
 
     Future<void> openRewardPickerLocked(WidgetTester tester) async {
       await StorageService().setSettingsLockEnabled(true);
       await openSettings(tester);
+      await tester.tap(find.text('Rewards').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Reward per Wait').first);
       await tester.pumpAndSettle();
     }
@@ -581,6 +589,8 @@ void main() {
     Future<void> openWaitPickerLocked(WidgetTester tester) async {
       await StorageService().setSettingsLockEnabled(true);
       await openSettings(tester);
+      await tester.tap(find.text('Rewards').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Wait Duration').first);
       await tester.pumpAndSettle();
     }
@@ -730,6 +740,8 @@ void main() {
       await StorageService().saveBonusRewardSeconds(60);
       await openSettings(tester);
 
+      await tester.tap(find.text('Rewards').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Reward per Wait').first);
       await tester.pumpAndSettle();
       await tester.drag(find.byType(CupertinoPicker), const Offset(0, -80));

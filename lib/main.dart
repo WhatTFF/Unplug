@@ -1,8 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'home_screen.dart';
 import 'onboarding_screen.dart';
+import 'screens/root_screen.dart';
 import 'services/storage_service.dart';
 import 'services/app_closure_handler.dart';
 
@@ -73,7 +73,7 @@ class _UnplugAppState extends State<UnplugApp> {
           primaryColor: CupertinoColors.white,
         ),
       ),
-      home: skipOnboarding ? const HomeScreen() : const OnboardingScreen(),
+      home: skipOnboarding ? const RootScreen() : const OnboardingScreen(),
       localizationsDelegates: const [
         DefaultMaterialLocalizations.delegate,
         DefaultCupertinoLocalizations.delegate,

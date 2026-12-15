@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <strong>Version 2.3.4</strong> · Android 7.0+ · Free · Open source · No accounts
+  <strong>Version 2.4.0</strong> · Android 7.0+ · Free · Open source · No accounts
 </p>
 
 ---
@@ -61,10 +61,10 @@ The difference from apps like this that you hate: it doesn't delete anything, an
 </div>
 
 Dashboard, the lock screen before and after its five-second hold, the open gate,
-the 50-word challenge and the break reminder on the left; the settings page on
-the right. Settings is a full-page capture, about twice the height of the
-others, so the six screens stack two-deep beside it — **[click it](docs/screenshots/settings.png)**
-for the readable size.
+the 50-word challenge and the break reminder on the left; settings on the right.
+Settings is an index now — a group opens its own page for its limit, its apps
+and its three guards — **[click it](docs/screenshots/settings.png)** for the
+readable size.
 
 **[The gallery page](docs/SCREENSHOTS.md)** has every shot at full resolution.
 
@@ -76,8 +76,11 @@ There's no Play Store listing. Get the APK from the
 [releases page](https://github.com/WhatTFF/Unplug/releases/latest), or install it from the
 [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=unplug).
 
-**2.3.4 is the current release, and the banner will offer it.** The update
-banner has two extra buttons besides tap-to-update:
+**2.4.0 is a beta.** GitHub keeps pre-releases out of the release the in-app
+updater reads, so the banner still offers 2.3.4 until this one is promoted. The
+beta APK is on the [releases page](https://github.com/WhatTFF/Unplug/releases)
+under **Pre-release**, by hand. The update banner has two extra buttons besides
+tap-to-update:
 
 - **Update via Orion Store** opens the
   [Orion Store listing](https://rookieenough.github.io/Orion-Data/app/?id=unplug)
@@ -96,7 +99,17 @@ downloaded. Nothing needs downloading twice. If the install genuinely fails,
 the banner says so and offers a retry rather than quietly sending you to a
 browser.
 
-**2.3.4 fixes the first-update flow.** Before this, granting that "install
+**2.4.0 rebuilds the settings flow.** The "Manage App Groups" button at the
+bottom of the dashboard is gone; a floating bar switches between **Home** and
+**Settings** instead. Settings is an index now — app groups, in-app tab
+blockers, rewards, daily reset, settings lock, about — and tapping a group opens
+its own page with its limit, its apps, the open gate, the break reminder, the
+time alerts, its bonus time and delete. Every change saves the moment it is
+made, so the Save button is gone with it. The wait-or-type gate is unchanged and
+still guards only the direction that loosens something.
+Everything from 2.3.4 is included.
+
+**2.3.4 fixed the first-update flow.** Before this, granting that "install
 unknown apps" permission and coming back was reported as a failed install, with
 a link to the release page as the only way out. Now the app notices the grant,
 continues the install it was already holding, and keeps the download instead of
@@ -114,7 +127,7 @@ selected/active tab, so chats stay open while the real Spotlight tab still gets
 blocked.
 
 - Android 7.0 or newer
-- ~51 MB
+- ~50 MB
 - You'll need to allow your browser to "install unknown apps"
 
 **Your phone will warn you. That's expected, and it's about the app, not you.** Google Play Protect flags any app it hasn't seen before — Unplug is new and has almost no installs, so it has no reputation with Google. The warning means *"I don't know this app"*, **not** *"I found something bad"*.
@@ -159,7 +172,7 @@ These manufacturers bury the accessibility list somewhere different, and their b
 
 ## Three more ways to catch yourself
 
-All three are **off by default** and set **per group**, so you can gate a messaging app and leave a two-tap calculator alone. Settings → tap a group → the three rows at the bottom of the sheet.
+All three are **off by default** and set **per group**, so you can gate a messaging app and leave a two-tap calculator alone. Settings → tap a group → its own page has the limit, the apps, and the three guards.
 
 **Open gate.** Every time you open one of that group's apps, a full-screen countdown runs with no way through. After five seconds two buttons appear: **Open Instagram**, or **Go back**. The app isn't closed or paused behind it — the gate is just a question, asked on top of an app that already launched. Leaving the screen dismisses it. **Go back** takes you to your home screen, not to whatever app you tapped the icon in — if you came from TikTok, it doesn't hand you TikTok. **Open** counts as an answer: leave and come back within 30 seconds and that app opens straight through, because asking the same question twice in half a minute isn't a decision. After 30 seconds the gate asks again. Only one gate can be on screen at a time, and tapping a search bar or opening the keyboard no longer dismisses and reopens it in a loop.
 
@@ -214,7 +227,7 @@ This is the part that makes Unplug survivable.
 
 Unplug exits the tab and leaves you where you were. You came to check a DM; you can still check the DM.
 
-These ship switched off — turn on the ones you actually want blocked, in Settings. You can add your own keywords per app too.
+These ship switched off — turn on the ones you actually want blocked, in **Settings → In-App Tab Blockers**. You can add your own keywords per app too.
 
 ---
 
@@ -294,7 +307,7 @@ helped, you can chip in any amount at **[ko-fi.com/whattff](https://ko-fi.com/wh
 That link is offered in three places, all of them dismissible and none of them a
 gate:
 
-- **Settings → Support → Donate**, above About
+- **Settings → About & Support → Donate**
 - **The wait screen**, as "Want to donate?" — the countdown freezes while you
   read the page and resumes where it left off, so looking costs you nothing
 - **Once, a week after you first launch it** — "A week with Unplug". The flag is
@@ -323,8 +336,19 @@ The version lives in one place, the `version:` line in `pubspec.yaml`; `lib/gene
 lib/
 ├── main.dart                       Entry point, MethodChannel
 ├── home_screen.dart                Dashboard: ring chart, stats, update banner
-├── settings_screen.dart            Locked settings
+├── settings_screen.dart            Settings index: groups, blockers, rewards
 ├── lock_screen_popup.dart          The lock screen and its two ways out
+├── screens/
+│   ├── root_screen.dart            Home/Settings tabs behind the floating bar
+│   ├── group_settings_screen.dart  One group: limit, apps, guards, bonus
+│   ├── tab_blockers_screen.dart    In-app tab blocker switches
+│   ├── rewards_screen.dart         Reward per wait, wait duration
+│   ├── about_screen.dart           Privacy, source, contact, donate, version
+│   └── app_picker_screen.dart      App selection for a group
+├── widgets/
+│   ├── floating_nav_bar.dart       The two-tab floating bar
+│   ├── settings_section.dart       Section and row styling used by every page
+│   └── settings_challenge.dart     Wait-or-type gate, shared by all pages
 ├── generated/app_version.dart      Generated — don't edit
 ├── services/
 │   ├── storage_service.dart        Local storage, bonus and limit maths
