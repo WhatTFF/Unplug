@@ -88,9 +88,10 @@ class DonateScreen extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 32),
               child: Text(
-                'If it has helped, you can chip in — any amount, one-off or '
-                'monthly. Nothing about the app changes if you don\'t, and '
-                'nothing is unlocked if you do. No pressure.',
+                "I'm the lone developer, and I'm 17. If Unplug has helped, you "
+                'can chip in — any amount, one-off or monthly. Nothing about '
+                "the app changes if you don't, and nothing is unlocked if you "
+                'do. No pressure.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.white54, fontSize: 14, height: 1.35),
               ),
@@ -115,8 +116,9 @@ class DonateScreen extends StatelessWidget {
                 header: const Text('DONATE',
                     style: TextStyle(color: Colors.white54)),
                 footer: const Text(
-                  'Donations go straight to the developer through the service '
-                  'you pick. Unplug never sees or stores payment details.',
+                  'Donations go straight to the 17-year-old solo developer '
+                  'through the service you pick. Unplug never sees or stores '
+                  'payment details.',
                   style: TextStyle(color: Colors.white38, fontSize: 12),
                 ),
                 children: options.map((option) {

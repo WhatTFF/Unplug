@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unplug/donate_screen.dart';
 import 'package:unplug/models/app_group.dart';
 import 'package:unplug/screens/about_screen.dart';
 import 'package:unplug/screens/group_settings_screen.dart';
@@ -99,14 +100,37 @@ void main() {
     expect(find.text('Snapchat Spotlight'), findsOneWidget);
   });
 
-  testWidgets('the about row opens about and support', (tester) async {
+  testWidgets('About & Support holds separate Donate and About rows',
+      (tester) async {
     await openSettings(tester);
-    await tester.tap(find.text('About & Support'));
+
+    expect(find.text('ABOUT & SUPPORT'), findsOneWidget);
+    expect(find.text('Donate'), findsOneWidget);
+    expect(find.text('About'), findsOneWidget);
+  });
+
+  testWidgets('the Donate row opens the support page', (tester) async {
+    await openSettings(tester);
+    await tester.tap(find.text('Donate'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DonateScreen), findsOneWidget);
+    expect(find.text('Support Unplug'), findsOneWidget);
+    expect(find.textContaining('lone developer'), findsOneWidget);
+    expect(find.textContaining('17-year-old'), findsOneWidget);
+  });
+
+  testWidgets('the About row opens about and support', (tester) async {
+    await openSettings(tester);
+    await tester.tap(find.text('About'));
     await tester.pumpAndSettle();
 
     expect(find.byType(AboutScreen), findsOneWidget);
     expect(find.text('Privacy'), findsOneWidget);
     expect(find.text('Open Source'), findsOneWidget);
+    expect(find.text('Contact & Feedback'), findsOneWidget);
+    expect(find.text('Orion Store'), findsOneWidget);
+    expect(find.text('About me'), findsOneWidget);
     expect(find.text('Version'), findsOneWidget);
   });
 

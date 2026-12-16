@@ -212,7 +212,8 @@ class _WaitDialogState extends State<_WaitDialog> with WidgetsBindingObserver {
             ),
             const SizedBox(height: 4),
             const Text(
-              'If it has helped, you can chip in. The wait is the same either way.',
+              'Built by one 17-year-old developer. If it has helped, you can '
+              'chip in. The wait is the same either way.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13, color: Colors.white54),
             ),

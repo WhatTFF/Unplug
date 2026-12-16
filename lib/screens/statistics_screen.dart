@@ -4,6 +4,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../donate_screen.dart';
+import '../services/donation_links.dart';
 import '../services/statistics_service.dart';
 import '../services/storage_service.dart';
 import '../services/usage_tracker.dart';
@@ -161,6 +163,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   _GroupsCard(snapshot: snapshot),
                   _DayByDayCard(snapshot: snapshot),
                 ],
+                if (DonationLinks.isConfigured) const _DonateCard(),
                 // Room for the floating bar over the last card.
                 const SizedBox(height: 120),
               ]),
@@ -206,6 +209,60 @@ class _Card extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
         ),
         child: child,
+      ),
+    );
+  }
+}
+
+class _DonateCard extends StatelessWidget {
+  const _DonateCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: const [
+              Icon(CupertinoIcons.heart_fill,
+                  color: Color(0xFFFF5E5B), size: 18),
+              SizedBox(width: 8),
+              Text(
+                'Support Unplug',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Unplug is free, has no ads and no accounts. Built by one '
+            'developer — a 17-year-old. Donations are optional and change '
+            'nothing about the app.',
+            style: TextStyle(color: Colors.white54, fontSize: 12.5, height: 1.35),
+          ),
+          const SizedBox(height: 12),
+          CupertinoButton(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            color: const Color(0xFF0A84FF),
+            borderRadius: BorderRadius.circular(10),
+            onPressed: () => Navigator.of(context).push(
+              CupertinoPageRoute(builder: (_) => const DonateScreen()),
+            ),
+            child: const Text(
+              'Donate',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

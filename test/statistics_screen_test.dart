@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unplug/donate_screen.dart';
 import 'package:unplug/models/app_group.dart';
 import 'package:unplug/screens/statistics_screen.dart';
 import 'package:unplug/services/storage_service.dart';
@@ -54,6 +55,18 @@ void main() {
     expect(find.textContaining('stored locally'), findsOneWidget);
     expect(find.text('Daily screen time'), findsNothing);
     expect(find.text('Weekly average'), findsNothing);
+  });
+
+  testWidgets('the donate card sits at the bottom of the page', (tester) async {
+    await open(tester);
+
+    expect(find.text('Support Unplug'), findsOneWidget);
+    expect(find.text('Donate'), findsOneWidget);
+    expect(find.textContaining('17-year-old'), findsOneWidget);
+
+    await tester.tap(find.text('Donate'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DonateScreen), findsOneWidget);
   });
 
   testWidgets('a recorded history renders the overview and the charts',

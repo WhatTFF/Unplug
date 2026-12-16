@@ -1,11 +1,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'donate_screen.dart';
 import 'generated/app_version.dart';
 import 'models/app_group.dart';
 import 'screens/about_screen.dart';
 import 'screens/group_settings_screen.dart';
 import 'screens/rewards_screen.dart';
 import 'screens/tab_blockers_screen.dart';
+import 'services/donation_links.dart';
 import 'services/storage_service.dart';
 import 'utils/formatting.dart';
 import 'widgets/settings_challenge.dart';
@@ -311,13 +313,25 @@ class _SettingsScreenState extends State<SettingsScreen>
                   ],
                 ),
                 SettingsSection(
-                  header: 'ABOUT',
+                  header: 'ABOUT & SUPPORT',
+                  footer: 'Unplug is free, has no ads and no accounts. Built by '
+                      'one 17-year-old developer.',
                   children: [
+                    if (DonationLinks.isConfigured)
+                      SettingsTile(
+                        icon: CupertinoIcons.heart_fill,
+                        iconColor: const Color(0xFFFF5E5B),
+                        title: 'Donate',
+                        subtitle: DonationLinks.options
+                            .map((o) => o.label)
+                            .join(' · '),
+                        onTap: () => _open(const DonateScreen()),
+                      ),
                     SettingsTile(
                       icon: CupertinoIcons.info_circle_fill,
                       iconColor: Colors.white38,
-                      title: 'About & Support',
-                      subtitle: 'Privacy, source, contact, donations',
+                      title: 'About',
+                      subtitle: 'Privacy, source, contact, version, developer',
                       value: AppVersion.name,
                       onTap: () => _open(const AboutScreen()),
                     ),

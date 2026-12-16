@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <strong>Version 2.5.1</strong> · Android 7.0+ · Free · Open source · No accounts
+  <strong>Version 2.5.2</strong> · Android 7.0+ · Free · Open source · No accounts
 </p>
 
 ---
@@ -76,7 +76,7 @@ There's no Play Store listing. Get the APK from the
 [releases page](https://github.com/WhatTFF/Unplug/releases/latest), or install it from the
 [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=unplug).
 
-**2.5.1 is a beta.** GitHub keeps pre-releases out of the release the in-app
+**2.5.2 is a beta.** GitHub keeps pre-releases out of the release the in-app
 updater reads, so the banner still offers 2.3.4 until this one is promoted. The
 beta APK is on the [releases page](https://github.com/WhatTFF/Unplug/releases)
 under **Pre-release**, by hand. The update banner has two extra buttons besides
@@ -98,6 +98,15 @@ and come back, and the app picks the install back up with the APK it already
 downloaded. Nothing needs downloading twice. If the install genuinely fails,
 the banner says so and offers a retry rather than quietly sending you to a
 browser.
+
+**2.5.2 tidies settings and support.** The settings **ABOUT & SUPPORT** section
+now has separate **Donate** and **About** rows. The About page gains an **Orion
+Store** button and an **About me** row that opens the developer's GitHub page,
+beside the existing source, contact and version rows. The donate copy across
+the app — Settings, About, the Statistics page, the wait screen and the
+one-week prompt — now notes that Unplug is built by one 17-year-old solo
+developer. The Statistics page also has a **Support Unplug** card with a Donate
+button at the bottom. Everything from 2.5.1 is included.
 
 **2.5.1 polishes the Statistics tab.** The tabs now read **Statistics | Home |
 Settings**, with Home still the middle tab and the default screen, and switching
@@ -327,13 +336,15 @@ The banner only shows when there's genuinely something newer, and you can dismis
 
 ## Support it
 
-Unplug is free, GPL-3.0, and has no ads, no account and no paid tier. If it has
-helped, you can chip in any amount at **[ko-fi.com/whattff](https://ko-fi.com/whattff)**.
+Unplug is free, GPL-3.0, and has no ads, no account and no paid tier. It is
+built by one 17-year-old developer. If it has helped, you can chip in any
+amount at **[ko-fi.com/whattff](https://ko-fi.com/whattff)**.
 
-That link is offered in three places, all of them dismissible and none of them a
+That link is offered in four places, all of them dismissible and none of them a
 gate:
 
 - **Settings → About & Support → Donate**
+- **The bottom of the Statistics page**, as a Support Unplug card
 - **The wait screen**, as "Want to donate?" — the countdown freezes while you
   read the page and resumes where it left off, so looking costs you nothing
 - **Once, a week after you first launch it** — "A week with Unplug". The flag is

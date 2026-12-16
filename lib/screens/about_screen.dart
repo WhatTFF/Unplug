@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../generated/app_version.dart';
 import '../services/donation_links.dart';
+import '../services/update_checker.dart';
 import '../widgets/settings_section.dart';
 import '../donate_screen.dart';
 
@@ -66,6 +67,20 @@ class AboutScreen extends StatelessWidget {
                   onTap: () =>
                       _open('https://github.com/WhatTFF/Unplug/issues'),
                 ),
+                SettingsTile(
+                  icon: CupertinoIcons.bag_fill,
+                  iconColor: const Color(0xFF0A84FF),
+                  title: 'Orion Store',
+                  subtitle: 'Get Unplug from Orion',
+                  onTap: () => _open(orionStoreUrl),
+                ),
+                SettingsTile(
+                  icon: CupertinoIcons.person_crop_circle_fill,
+                  iconColor: const Color(0xFFBF5AF2),
+                  title: 'About me',
+                  subtitle: 'The 17-year-old solo developer on GitHub',
+                  onTap: () => _open('https://github.com/WhatTFF'),
+                ),
                 const SettingsTile(
                   icon: CupertinoIcons.info_circle_fill,
                   iconColor: Colors.white38,
@@ -81,8 +96,9 @@ class AboutScreen extends StatelessWidget {
             if (DonationLinks.isConfigured)
               SettingsSection(
                 header: 'SUPPORT',
-                footer: 'Unplug is free, has no ads and no accounts. Donations '
-                    'are optional and change nothing about the app.',
+                footer: 'Unplug is free, has no ads and no accounts. Built by '
+                    'one developer — a 17-year-old. Donations are optional and '
+                    'change nothing about the app.',
                 children: [
                   SettingsTile(
                     icon: CupertinoIcons.heart_fill,

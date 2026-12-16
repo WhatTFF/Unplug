@@ -130,7 +130,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         content: const Text(
           "You've used Unplug for a week. Has it helped you unplug?\n\n"
           'No pressure at all — but if you can, a donation keeps it free for '
-          'everyone and pays for the time it takes.',
+          'everyone and pays for the time it takes. Unplug is built by one '
+          '17-year-old developer.',
         ),
         actions: [
           CupertinoDialogAction(
