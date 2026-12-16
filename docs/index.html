@@ -213,6 +213,17 @@
     .wheel { scroll-behavior: auto; }
     .wheel-item { transition: none; }
   }
+  .gallery { position: fixed; inset: 0; z-index: 100; display: none; background: rgba(0,0,0,.96); }
+  .gallery.open { display: block; }
+  .gallery-track { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .gallery-track::-webkit-scrollbar { display: none; }
+  .gallery-slide { flex: 0 0 100%; height: 100%; display: grid; place-items: center; padding: 64px 54px; scroll-snap-align: center; }
+  .gallery-slide img { width: 100%; height: 100%; object-fit: contain; }
+  .gallery-close, .gallery-nav { position: absolute; z-index: 1; display: grid; place-items: center; border: 1px solid #ffffff33; border-radius: 50%; background: #222c; color: white; cursor: pointer; }
+  .gallery-close { top: 16px; right: 16px; width: 44px; height: 44px; font-size: 26px; }
+  .gallery-nav { top: 50%; transform: translateY(-50%); width: 44px; height: 44px; font-size: 28px; }
+  .gallery-nav.prev { left: 12px; } .gallery-nav.next { right: 12px; }
+  @media (max-width: 640px) { .gallery-slide { padding: 64px 12px; } .gallery-nav { width: 38px; height: 38px; } }
 
   /* cards */
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 26px; }
@@ -358,6 +369,13 @@
       </div>
     </div>
   </section>
+
+  <div class="gallery" id="shot-gallery" role="dialog" aria-modal="true" aria-label="Screenshot gallery">
+    <button class="gallery-close" type="button" aria-label="Close gallery">&times;</button>
+    <button class="gallery-nav prev" type="button" aria-label="Previous screenshot">&#8249;</button>
+    <div class="gallery-track" id="gallery-track"></div>
+    <button class="gallery-nav next" type="button" aria-label="Next screenshot">&#8250;</button>
+  </div>
 
   <section id="how">
     <div class="wrap">
@@ -684,12 +702,47 @@
       if (e.key === 'ArrowRight') { e.preventDefault(); scrollToItem(activeIndex + 1); }
     });
 
+    var gallery = document.getElementById('shot-gallery');
+    var galleryTrack = document.getElementById('gallery-track');
+    var galleryIndex = 0;
+    var closeGallery = gallery.querySelector('.gallery-close');
+    function showGallery(index) {
+      galleryIndex = (index + items.length) % items.length;
+      galleryTrack.scrollTo({ left: galleryIndex * galleryTrack.clientWidth, behavior: 'auto' });
+    }
+    function openGallery(index) {
+      galleryTrack.innerHTML = items.map(function (item) {
+        var image = item.querySelector('img');
+        return '<div class="gallery-slide"><img src="' + image.src + '" alt="' + image.alt.replace(/&/g, '&amp;').replace(/\"/g, '&quot;') + '"></div>';
+      }).join('');
+      gallery.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      showGallery(index);
+      closeGallery.focus();
+    }
+    function hideGallery() {
+      gallery.classList.remove('open');
+      document.body.style.overflow = '';
+      items[activeIndex].focus();
+    }
+    closeGallery.addEventListener('click', hideGallery);
+    gallery.querySelector('.gallery-nav.prev').addEventListener('click', function () { showGallery(galleryIndex - 1); });
+    gallery.querySelector('.gallery-nav.next').addEventListener('click', function () { showGallery(galleryIndex + 1); });
+    galleryTrack.addEventListener('scroll', function () {
+      galleryIndex = Math.round(galleryTrack.scrollLeft / galleryTrack.clientWidth);
+    }, { passive: true });
+    gallery.addEventListener('click', function (e) { if (e.target === gallery) hideGallery(); });
+    document.addEventListener('keydown', function (e) {
+      if (!gallery.classList.contains('open')) return;
+      if (e.key === 'Escape') hideGallery();
+      if (e.key === 'ArrowLeft') showGallery(galleryIndex - 1);
+      if (e.key === 'ArrowRight') showGallery(galleryIndex + 1);
+    });
+
     items.forEach(function (item, i) {
       item.addEventListener('click', function (e) {
-        if (!item.classList.contains('is-active')) {
-          e.preventDefault();
-          scrollToItem(i);
-        }
+        e.preventDefault();
+        openGallery(i);
       });
     });
 
@@ -727,7 +780,12 @@
         e.preventDefault();
         e.stopPropagation();
         suppressClick = false;
+        return;
       }
+      var item = e.target.closest('.wheel-item');
+      if (!item) return;
+      e.preventDefault();
+      openGallery(items.indexOf(item));
     }, true);
 
     update();
