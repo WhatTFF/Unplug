@@ -746,7 +746,8 @@
     items.forEach(function (item, i) {
       item.addEventListener('click', function (e) {
         e.preventDefault();
-        openGallery(i);
+        if (!item.classList.contains('is-active')) scrollToItem(i);
+        else openGallery(i);
       });
     });
 
@@ -786,10 +787,6 @@
         suppressClick = false;
         return;
       }
-      var item = e.target.closest('.wheel-item');
-      if (!item) return;
-      e.preventDefault();
-      openGallery(items.indexOf(item));
     }, true);
 
     update();
