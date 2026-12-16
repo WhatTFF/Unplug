@@ -80,6 +80,35 @@ class _RootScreenState extends State<RootScreen> {
     );
   }
 
+  /// Moves the PageView with the finger while the floating bubble is dragged.
+  void _onDragProgress(double page) {
+    if (page.isNaN || page.isInfinite) return;
+    final nearest =
+        page.round().clamp(_statisticsTab, _settingsTab).toInt();
+    if ((nearest == _statisticsTab && !_statisticsVisited) ||
+        (nearest == _settingsTab && !_settingsVisited)) {
+      setState(() {
+        if (nearest == _statisticsTab) _statisticsVisited = true;
+        if (nearest == _settingsTab) _settingsVisited = true;
+      });
+    }
+    if (!_pageController.hasClients) return;
+    final position = _pageController.position;
+    if (!position.hasViewportDimension) return;
+    _pageController.jumpTo(page * position.viewportDimension);
+  }
+
+  /// Snaps the partially dragged page back when the bubble returns to the
+  /// tab it started on.
+  void _snapPageBack() {
+    if (!_pageController.hasClients) return;
+    _pageController.animateToPage(
+      _tab,
+      duration: FloatingNavBar.slideDuration,
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return CupertinoPageScaffold(
@@ -109,7 +138,12 @@ class _RootScreenState extends State<RootScreen> {
             left: 0,
             right: 0,
             bottom: 0,
-            child: FloatingNavBar(index: _tab, onChanged: _select),
+            child: FloatingNavBar(
+              index: _tab,
+              onChanged: _select,
+              onDragProgress: _onDragProgress,
+              onDragSnapBack: _snapPageBack,
+            ),
           ),
         ],
       ),

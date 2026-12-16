@@ -204,4 +204,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(picks, [1, 2]);
   });
+
+  testWidgets('dragging the bubble reports continuous page progress',
+      (tester) async {
+    final picks = <int>[];
+    final progress = <double>[];
+    var snappedBack = 0;
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: CupertinoPageScaffold(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: FloatingNavBar(
+              index: 0,
+              onChanged: picks.add,
+              onDragProgress: progress.add,
+              onDragSnapBack: () => snappedBack++,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // Drag a full slot to the right from Statistics: the bubble reports a
+    // fractional page position on the way to Home.
+    await tester.drag(find.byType(FloatingNavBar), const Offset(96, 0));
+    await tester.pumpAndSettle();
+    expect(picks, [1]);
+    expect(progress, isNotEmpty);
+    expect(progress.any((value) => value > 0.5), isTrue);
+    expect(progress.every((value) => value >= 0 && value <= 1), isTrue);
+
+    // Dragging left from the first slot cannot change tabs and asks the page
+    // to snap back instead.
+    await tester.drag(find.byType(FloatingNavBar), const Offset(-48, 0));
+    await tester.pumpAndSettle();
+    expect(picks, [1]);
+    expect(snappedBack, 1);
+  });
 }

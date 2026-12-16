@@ -26,6 +26,15 @@ class FloatingNavBar extends StatefulWidget {
   final ValueChanged<int> onChanged;
   final List<NavDestination> destinations;
 
+  /// Continuous page position while dragging: 0 is the first tab, 1 the
+  /// second, and fractional values sit between them. The shell uses this to
+  /// drag the PageView along with the bubble.
+  final ValueChanged<double>? onDragProgress;
+
+  /// Called when a drag ends without changing tabs, so the shell can animate
+  /// the partially dragged page back to the current tab.
+  final VoidCallback? onDragSnapBack;
+
   static const Duration slideDuration = Duration(milliseconds: 280);
 
   static const List<NavDestination> defaultDestinations = [
@@ -39,6 +48,8 @@ class FloatingNavBar extends StatefulWidget {
     required this.index,
     required this.onChanged,
     this.destinations = defaultDestinations,
+    this.onDragProgress,
+    this.onDragSnapBack,
   }) : super(key: key);
 
   @override
@@ -82,6 +93,7 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
     setState(() {
       _dragDx = (_dragDx + details.delta.dx).clamp(min, max);
     });
+    widget.onDragProgress?.call(_bubbleLeft / _itemWidth);
   }
 
   void _endDrag() {
@@ -92,7 +104,11 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
       _dragging = false;
       _dragDx = 0;
     });
-    if (target != widget.index) widget.onChanged(target);
+    if (target != widget.index) {
+      widget.onChanged(target);
+    } else {
+      widget.onDragSnapBack?.call();
+    }
   }
 
   void _cancelDrag() {
@@ -100,6 +116,7 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
       _dragging = false;
       _dragDx = 0;
     });
+    widget.onDragSnapBack?.call();
   }
 
   @override
