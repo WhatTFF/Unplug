@@ -77,6 +77,21 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       }
     }
 
+    // One event query for every group's packages powers the "peak time" tile.
+    // Best effort: if events are unavailable the hourly history already on
+    // disk is still aggregated.
+    List<int>? hourlySeconds;
+    try {
+      final allPackages = <String>[
+        for (final group in groups) ...group.packageNames,
+      ];
+      hourlySeconds = await _tracker.getHourlyUsageSeconds(allPackages);
+    } catch (_) {
+      // The event stream is an optional extra for the peak-time tile. The
+      // aggregated usage call above is the one that decides whether usage
+      // access is actually missing.
+    }
+
     if (!mounted || token != _loadToken) return;
 
     final today = _storage.dayKey(DateTime.now());
@@ -85,6 +100,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     }
     if (!unavailable) {
       await _storage.saveDailyEntry(today, total);
+    }
+    if (hourlySeconds != null) {
+      await _storage.saveHourlyEntry(today, hourlySeconds);
     }
 
     if (!mounted || token != _loadToken) return;
@@ -354,9 +372,11 @@ class _Overview extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: _StatTile(
-                  label: 'Streak',
-                  value: '${snapshot.streakDays}d',
-                  footnote: 'days in a row',
+                  label: 'Peak time',
+                  value: snapshot.peakWindow?.label ?? '—',
+                  footnote: snapshot.peakWindow == null
+                      ? 'needs usage history'
+                      : 'busiest 2-hour window',
                 ),
               ),
             ],
@@ -366,11 +386,11 @@ class _Overview extends StatelessWidget {
             children: [
               Expanded(
                 child: _StatTile(
-                  label: 'Best day',
-                  value: _average(snapshot.bestDayMinutes?.toDouble()),
-                  footnote: snapshot.bestDay == null
+                  label: 'Worst day',
+                  value: _average(snapshot.worstDayMinutes?.toDouble()),
+                  footnote: snapshot.worstDay == null
                       ? '—'
-                      : _shortDate(snapshot.bestDay!),
+                      : _shortDate(snapshot.worstDay!),
                 ),
               ),
               const SizedBox(width: 10),
@@ -423,15 +443,18 @@ class _StatTile extends StatelessWidget {
             style: const TextStyle(color: Colors.white38, fontSize: 11),
           ),
           const SizedBox(height: 6),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 21,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 21,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
+              ),
             ),
           ),
           if (footnote != null) ...[
@@ -466,12 +489,6 @@ class _DailyChartCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final days = range == 7 ? snapshot.last7 : snapshot.days;
-    final values = [for (final day in days) day.total.toDouble()];
-    final labels = [
-      for (final day in days)
-        range == 7 ? _weekdayShort(day.date) : _dayOfMonth(day.date)
-    ];
-    final showEveryLabel = range == 7;
 
     return _Card(
       child: Column(
@@ -512,24 +529,288 @@ class _DailyChartCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          _BarChart(
-            values: values,
-            labels: labels,
-            showValues: range == 7,
-            color: const Color(0xFF0A84FF),
-            barAreaHeight: 88,
-            showEveryLabel: showEveryLabel,
-          ),
+          _DailyChart(key: ValueKey(range), days: days),
           const SizedBox(height: 10),
           Text(
-            'Today is the right-most bar. Days with no record are drawn as '
-            'a faint line, not a zero.',
+            'Today is the right-most bar. Tap a bar for that day. Days with no '
+            'record are drawn as a faint line, not a zero.',
             style: TextStyle(
               color: Colors.white.withOpacity(0.28),
               fontSize: 10.5,
               height: 1.35,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The daily bar chart, with readable dates instead of clipped day numbers
+/// and a tap-to-inspect popup for each day.
+class _DailyChart extends StatefulWidget {
+  final List<DayRecord> days;
+
+  const _DailyChart({Key? key, required this.days}) : super(key: key);
+
+  @override
+  State<_DailyChart> createState() => _DailyChartState();
+}
+
+class _DailyChartState extends State<_DailyChart> {
+  int? _selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final days = widget.days;
+    final count = days.length;
+    final maxValue = days.fold<int>(
+      0,
+      (current, day) => day.total > current ? day.total : current,
+    );
+    final selected = _selected;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final slotWidth = count == 0 ? 0.0 : width / count;
+        final tooltipWidth = math.min(210.0, width);
+        final double? tooltipLeft = selected == null
+            ? null
+            : ((selected + 0.5) * slotWidth - tooltipWidth / 2)
+                .clamp(0.0, math.max(0.0, width - tooltipWidth));
+
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: 118,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      for (var i = 0; i < count; i++)
+                        Expanded(
+                          child: GestureDetector(
+                            key: ValueKey('daily-bar-$i'),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => setState(() {
+                              _selected = _selected == i ? null : i;
+                            }),
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: count > 10 ? 1.0 : 3.0),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  if (count <= 7)
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 3),
+                                      child: Text(
+                                        _compactMinutes(days[i].total),
+                                        maxLines: 1,
+                                        style: TextStyle(
+                                          color: selected == i
+                                              ? Colors.white
+                                              : Colors.white54,
+                                          fontSize: 9,
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    const SizedBox(height: 12),
+                                  Container(
+                                    height: _dailyBarHeight(
+                                        days[i].total, maxValue, 86),
+                                    decoration: BoxDecoration(
+                                      color: selected == i
+                                          ? const Color(0xFF64D2FF)
+                                          : days[i].total == 0
+                                              ? Colors.white12
+                                              : const Color(0xFF0A84FF),
+                                      borderRadius:
+                                          const BorderRadius.vertical(
+                                              top: Radius.circular(3)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                _DayAxisLabels(days: days),
+              ],
+            ),
+            if (selected != null && tooltipLeft != null)
+              Positioned(
+                left: tooltipLeft,
+                top: 0,
+                width: tooltipWidth,
+                child: _DayTooltip(
+                  day: days[selected],
+                  onClose: () => setState(() => _selected = null),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  double _dailyBarHeight(int value, int maxValue, double maxHeight) {
+    if (maxValue <= 0 || value <= 0) return 3;
+    return math.max(3, value / maxValue * maxHeight);
+  }
+}
+
+/// Dates under the daily chart. Seven days get one label per bar; thirty days
+/// get roughly weekly labels with the day and month spelled out, so the axis
+/// never degenerates into clipped single digits like "2".
+class _DayAxisLabels extends StatelessWidget {
+  final List<DayRecord> days;
+
+  const _DayAxisLabels({required this.days});
+
+  @override
+  Widget build(BuildContext context) {
+    if (days.length <= 7) {
+      return Row(
+        children: [
+          for (final day in days)
+            Expanded(
+              child: Text(
+                _weekdayShort(day.date),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                style: const TextStyle(color: Colors.white38, fontSize: 9.5),
+              ),
+            ),
+        ],
+      );
+    }
+
+    final indices = <int>[];
+    for (var i = 0; i < days.length; i += 7) {
+      indices.add(i);
+    }
+    final last = days.length - 1;
+    if (indices.isNotEmpty && indices.last != last) {
+      if (last - indices.last >= 4) {
+        indices.add(last);
+      } else {
+        indices[indices.length - 1] = last;
+      }
+    }
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        for (final index in indices)
+          Text(
+            _shortDate(days[index].date),
+            maxLines: 1,
+            style: const TextStyle(color: Colors.white38, fontSize: 9.5),
+          ),
+      ],
+    );
+  }
+}
+
+class _DayTooltip extends StatelessWidget {
+  final DayRecord day;
+  final VoidCallback onClose;
+
+  const _DayTooltip({required this.day, required this.onClose});
+
+  @override
+  Widget build(BuildContext context) {
+    final breakdown = day.groups.entries
+        .where((entry) => entry.value > 0)
+        .toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2C2C2E),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.45),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _fullDate(day.date),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onClose,
+                child: const Padding(
+                  padding: EdgeInsets.all(2),
+                  child: Icon(CupertinoIcons.xmark,
+                      size: 12, color: Colors.white38),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            formatMinutes(day.total),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 3),
+          if (breakdown.isNotEmpty)
+            Wrap(
+              spacing: 8,
+              runSpacing: 2,
+              children: [
+                for (final entry in breakdown)
+                  Text(
+                    '${entry.key} ${formatMinutes(entry.value)}',
+                    style: const TextStyle(
+                        color: Colors.white54, fontSize: 10),
+                  ),
+              ],
+            )
+          else if (day.total > 0 && day.legacyTotal != null)
+            const Text(
+              'Total only — recorded before per-group history',
+              style: TextStyle(color: Colors.white38, fontSize: 9.5),
+            )
+          else
+            const Text(
+              'No usage recorded on this day',
+              style: TextStyle(color: Colors.white38, fontSize: 9.5),
+            ),
         ],
       ),
     );
@@ -723,10 +1004,10 @@ class _GroupBlock extends StatelessWidget {
             ),
             Expanded(
               child: _MiniStat(
-                label: 'Best day',
-                value: group.bestDayMinutes == null
+                label: 'Worst day',
+                value: group.worstDayMinutes == null
                     ? '—'
-                    : formatMinutes(group.bestDayMinutes!),
+                    : formatMinutes(group.worstDayMinutes!),
               ),
             ),
             Expanded(
@@ -956,17 +1237,12 @@ class _BarChart extends StatelessWidget {
   final Color color;
   final double barAreaHeight;
 
-  /// When false, only every fifth label is printed. Thirty dates in a phone's
-  /// width would otherwise overlap into a grey smear.
-  final bool showEveryLabel;
-
   const _BarChart({
     required this.values,
     required this.labels,
     required this.showValues,
     required this.color,
     required this.barAreaHeight,
-    this.showEveryLabel = true,
   });
 
   @override
@@ -1013,9 +1289,7 @@ class _BarChart extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    showEveryLabel || i % 5 == 0 || i == values.length - 1
-                        ? labels[i]
-                        : '',
+                    labels[i],
                     maxLines: 1,
                     overflow: TextOverflow.clip,
                     style: const TextStyle(
@@ -1067,7 +1341,8 @@ String _shortDate(DateTime date) =>
 
 String _weekdayShort(DateTime date) => _weekdays[date.weekday - 1];
 
-String _dayOfMonth(DateTime date) => '${date.day}';
+String _fullDate(DateTime date) =>
+    '${_weekdayShort(date)}, ${date.day} ${_months[date.month - 1]} ${date.year}';
 
 String _compactMinutes(int minutes) {
   if (minutes <= 0) return '0';

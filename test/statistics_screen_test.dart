@@ -27,6 +27,7 @@ void main() {
       if (call.method == 'queryAndAggregateUsageStats') {
         return <String, dynamic>{};
       }
+      if (call.method == 'queryEvents') return <dynamic>[];
       return null;
     });
   });
@@ -37,7 +38,8 @@ void main() {
   });
 
   Future<void> open(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1000, 3000);
+    // Phone width, tall enough to lay out every card without scrolling.
+    tester.view.physicalSize = const Size(390, 3000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const CupertinoApp(home: StatisticsScreen()));
@@ -66,6 +68,10 @@ void main() {
     final today = storage.dayKey(DateTime.now());
     await storage.saveGroupDailyEntry(today, {'Social Media': 42});
     await storage.saveDailyEntry(today, 42);
+    final hourly = List<int>.filled(24, 0);
+    hourly[14] = 10 * 60;
+    hourly[15] = 30 * 60;
+    await storage.saveHourlyEntry(today, hourly);
 
     await open(tester);
 
@@ -77,8 +83,40 @@ void main() {
     expect(find.text('By group'), findsOneWidget);
     expect(find.text('Day by day'), findsOneWidget);
     expect(find.text('Social Media'), findsWidgets);
+    expect(find.text('Worst day'), findsWidgets);
+    expect(find.text('Best day'), findsNothing);
+    expect(find.text('Streak'), findsNothing);
+    expect(find.text('Peak time'), findsOneWidget);
+    expect(find.text('14:00–16:00'), findsOneWidget);
     // Today's total appears in the overview tile and in the day-by-day row.
     expect(find.text('42m'), findsWidgets);
+  });
+
+  testWidgets('tapping a day bar pops up that day\'s details', (tester) async {
+    await storage.saveGroups([
+      AppGroup(
+        name: 'Social Media',
+        packageNames: const ['com.instagram.android'],
+        timeLimitMinutes: 30,
+      ),
+    ]);
+    final today = storage.dayKey(DateTime.now());
+    await storage.saveGroupDailyEntry(today, {'Social Media': 42});
+    await storage.saveDailyEntry(today, 42);
+
+    await open(tester);
+    expect(find.byIcon(CupertinoIcons.xmark), findsNothing);
+
+    // Last bar in the default seven-day view is today.
+    await tester.tap(find.byKey(const ValueKey('daily-bar-6')));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(CupertinoIcons.xmark), findsOneWidget);
+    expect(find.text('Social Media 42m'), findsOneWidget);
+
+    await tester.tap(find.byIcon(CupertinoIcons.xmark));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(CupertinoIcons.xmark), findsNothing);
   });
 
   testWidgets('the 30-day view is reachable without a rebuild error',
@@ -99,6 +137,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Daily screen time'), findsOneWidget);
+    // The 30-day axis prints real dates ("16 Dec"), not clipped day numbers.
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    final month = months[DateTime.now().month - 1];
+    expect(find.textContaining(month), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

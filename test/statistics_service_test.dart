@@ -42,8 +42,8 @@ void main() {
       expect(snapshot.todayMinutes, 0);
       expect(snapshot.average7, isNull);
       expect(snapshot.average30, isNull);
-      expect(snapshot.bestDayMinutes, isNull);
-      expect(snapshot.streakDays, 0);
+      expect(snapshot.worstDayMinutes, isNull);
+      expect(snapshot.peakWindow, isNull);
       expect(snapshot.trackedDays, 0);
       expect(snapshot.weeks.every((week) => week.averageMinutes == null), isTrue);
       expect(snapshot.last7.every((day) => day.total == 0), isTrue);
@@ -66,7 +66,7 @@ void main() {
   });
 
   group('per-group history', () {
-    test('sums today, averages recorded days and finds the best day',
+    test('sums today, averages recorded days and finds the worst day',
         () async {
       final now = DateTime.now();
       await storage.saveGroupDailyEntry(
@@ -87,8 +87,8 @@ void main() {
 
       expect(snapshot.hasData, isTrue);
       expect(snapshot.todayMinutes, 50);
-      expect(snapshot.bestDayMinutes, 50);
-      expect(snapshot.streakDays, 3);
+      expect(snapshot.worstDayMinutes, 50,
+          reason: '"worst day" is the day with the most screen time');
       expect(snapshot.trackedDays, 3);
       expect(snapshot.totalMinutes, 105);
 
@@ -101,7 +101,7 @@ void main() {
       expect(social.todayMinutes, 40);
       expect(social.yesterdayMinutes, 20);
       expect(social.average7, closeTo(30, 0.001));
-      expect(social.bestDayMinutes, 40);
+      expect(social.worstDayMinutes, 40);
       expect(social.totalMinutes, 90);
       expect(social.last7, [0, 0, 0, 0, 30, 20, 40]);
     });
@@ -177,40 +177,52 @@ void main() {
     });
   });
 
-  group('streak', () {
-    test('skips an unused today instead of resetting to zero', () async {
-      final now = DateTime.now();
-      await storage.saveGroupDailyEntry(
-        keyDaysAgo(now, 1),
-        {'Social Media': 20},
-      );
-      await storage.saveGroupDailyEntry(
-        keyDaysAgo(now, 2),
-        {'Social Media': 20},
-      );
-
-      final snapshot = StatisticsService(storage: storage)
-          .build(groups: twoGroups(), now: now);
-
-      expect(snapshot.streakDays, 2);
-    });
-
-    test('breaks at the first missed day', () async {
+  group('peak window', () {
+    test('is null until hourly history exists', () async {
       final now = DateTime.now();
       await storage.saveGroupDailyEntry(
         keyDaysAgo(now, 0),
         {'Social Media': 20},
       );
-      // Day 1 missed.
-      await storage.saveGroupDailyEntry(
-        keyDaysAgo(now, 2),
-        {'Social Media': 20},
-      );
 
       final snapshot = StatisticsService(storage: storage)
           .build(groups: twoGroups(), now: now);
 
-      expect(snapshot.streakDays, 1);
+      expect(snapshot.peakWindow, isNull);
+    });
+
+    test('aggregates hours across days and picks the busiest two-hour window',
+        () async {
+      final now = DateTime.now();
+      final dayOne = List<int>.filled(24, 0);
+      dayOne[14] = 10 * 60;
+      dayOne[15] = 20 * 60;
+      final dayTwo = List<int>.filled(24, 0);
+      dayTwo[14] = 5 * 60;
+      await storage.saveHourlyEntry(keyDaysAgo(now, 1), dayOne);
+      await storage.saveHourlyEntry(keyDaysAgo(now, 0), dayTwo);
+
+      final snapshot = StatisticsService(storage: storage)
+          .build(groups: twoGroups(), now: now);
+
+      // Hours 14 + 15 total 35 minutes; no other two-hour pair comes close.
+      expect(snapshot.peakWindow, isNotNull);
+      expect(snapshot.peakWindow!.label, '14:00–16:00');
+      expect(snapshot.peakWindow!.totalSeconds, 35 * 60);
+    });
+
+    test('a later lower reading never erases an hour already recorded',
+        () async {
+      final now = DateTime.now();
+      final key = keyDaysAgo(now, 0);
+      final first = List<int>.filled(24, 0);
+      first[9] = 600;
+      final lower = List<int>.filled(24, 0);
+      lower[9] = 120;
+      await storage.saveHourlyEntry(key, first);
+      await storage.saveHourlyEntry(key, lower);
+
+      expect(storage.loadHourlyHistory()[key]![9], 600);
     });
   });
 

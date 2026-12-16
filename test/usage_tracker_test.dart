@@ -22,9 +22,17 @@ void main() {
   const MethodChannel channel = MethodChannel('usage_stats');
   final List<String> calls = <String>[];
   Map<String, Map<String, String>> stats = {};
+  List<Map<String, String>> events = [];
 
   Map<String, String> entry(int foregroundMs) => {
         'totalTimeInForeground': foregroundMs.toString(),
+      };
+
+  Map<String, String> event(String type, DateTime at, String pkg) => {
+        'eventType': type,
+        'timeStamp': at.millisecondsSinceEpoch.toString(),
+        'packageName': pkg,
+        'className': '',
       };
 
   setUp(() async {
@@ -32,11 +40,13 @@ void main() {
     await StorageService().init();
     calls.clear();
     stats = {};
+    events = [];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
       calls.add(call.method);
-      if (call.method != 'queryAndAggregateUsageStats') return null;
-      return stats;
+      if (call.method == 'queryAndAggregateUsageStats') return stats;
+      if (call.method == 'queryEvents') return events;
+      return null;
     });
   });
 
@@ -94,5 +104,40 @@ void main() {
         .getGroupUsage(const ['com.instagram.android', 'com.snapchat.android']);
 
     expect(calls, equals(['queryAndAggregateUsageStats']));
+  });
+
+  // The peak-time tile needs to know when in the day usage happened, which the
+  // aggregated stats API cannot answer. Events are paired into intervals,
+  // split across hour boundaries, and only tracked packages count.
+  test('events are summed per local hour and split across hour boundaries',
+      () async {
+    final start = DateTime(2026, 12, 16);
+    final end = DateTime(2026, 12, 17);
+    events = [
+      // 15 minutes in hour 14.
+      event('1', DateTime(2026, 12, 16, 14, 10), 'com.instagram.android'),
+      event('2', DateTime(2026, 12, 16, 14, 25), 'com.instagram.android'),
+      // 10 minutes in hour 14, then 10 minutes in hour 15.
+      event('1', DateTime(2026, 12, 16, 14, 50), 'com.snapchat.android'),
+      event('2', DateTime(2026, 12, 16, 15, 10), 'com.snapchat.android'),
+      // Untracked app: must not contribute.
+      event('1', DateTime(2026, 12, 16, 15, 0), 'com.example.other'),
+      event('2', DateTime(2026, 12, 16, 16, 0), 'com.example.other'),
+      // ACTIVITY_STOPPED (23) also closes an interval.
+      event('1', DateTime(2026, 12, 16, 16, 0), 'com.instagram.android'),
+      event('23', DateTime(2026, 12, 16, 16, 5), 'com.instagram.android'),
+    ];
+
+    final buckets = await UsageTracker().getHourlyUsageSeconds(
+      const ['com.instagram.android', 'com.snapchat.android'],
+      start: start,
+      end: end,
+    );
+
+    expect(buckets.length, 24);
+    expect(buckets[14], 15 * 60 + 10 * 60);
+    expect(buckets[15], 10 * 60);
+    expect(buckets[16], 5 * 60);
+    expect(buckets[0], 0);
   });
 }

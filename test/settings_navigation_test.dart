@@ -144,11 +144,11 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Statistics'));
+    await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Home'));
+    await tester.tap(find.text('Statistics'));
     await tester.pumpAndSettle();
 
     expect(picks, [1, 2, 0]);
@@ -168,12 +168,13 @@ void main() {
       ),
     );
 
-    // One slot to the right: Home -> Statistics.
+    // The bar runs Statistics (0), Home (1), Settings (2). One slot to the
+    // right from Statistics lands on Home.
     await tester.drag(find.byType(FloatingNavBar), const Offset(96, 0));
     await tester.pumpAndSettle();
     expect(picks, [1]);
 
-    // Two slots from the same resting position: Home -> Settings.
+    // Two slots from the same resting position: Statistics -> Settings.
     await tester.drag(find.byType(FloatingNavBar), const Offset(192, 0));
     await tester.pumpAndSettle();
     expect(picks, [1, 2]);

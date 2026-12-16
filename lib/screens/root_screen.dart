@@ -7,13 +7,12 @@ import '../widgets/floating_nav_bar.dart';
 
 /// Hosts the three destinations the floating bar switches between.
 ///
-/// An `IndexedStack` rather than pushed routes: the dashboard owns a timer, an
-/// update download and a scroll position, and rebuilding it every time the
-/// user checks a setting or a graph would throw all three away. Every tab stays
-/// alive, so switching costs nothing.
-///
-/// Home is the first child and the initial index, so opening the app still
-/// lands on the dashboard.
+/// Order on the bar is Statistics, Home, Settings, and Home is the initial
+/// page — opening the app still lands on the dashboard. A `PageView` rather
+/// than an `IndexedStack`: switching tabs slides the outgoing page off and the
+/// incoming page in, in step with the floating bubble. Each page is wrapped in
+/// a keep-alive so the dashboard's timer, update download and scroll position
+/// (and the statistics/settings state) survive once built.
 class RootScreen extends StatefulWidget {
   const RootScreen({Key? key}) : super(key: key);
 
@@ -22,7 +21,12 @@ class RootScreen extends StatefulWidget {
 }
 
 class _RootScreenState extends State<RootScreen> {
-  int _tab = 0;
+  static const int _statisticsTab = 0;
+  static const int _homeTab = 1;
+  static const int _settingsTab = 2;
+
+  int _tab = _homeTab;
+  late final PageController _pageController;
 
   /// Statistics and settings are built on first visit, not at launch. Both
   /// read `SharedPreferences` and the usage API in `initState`, and doing that
@@ -40,7 +44,14 @@ class _RootScreenState extends State<RootScreen> {
   final ValueNotifier<int> _statisticsRefresh = ValueNotifier<int>(0);
 
   @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(initialPage: _homeTab);
+  }
+
+  @override
   void dispose() {
+    _pageController.dispose();
     _homeRefresh.dispose();
     _statisticsRefresh.dispose();
     super.dispose();
@@ -51,17 +62,22 @@ class _RootScreenState extends State<RootScreen> {
       // Re-tapping a tab is its manual refresh: the gear that used to open
       // settings is the tab itself now, and the dashboard still needs a way to
       // ask for a fresh usage reading without waiting for the minute timer.
-      if (tab == 0) _homeRefresh.value++;
-      if (tab == 1) _statisticsRefresh.value++;
+      if (tab == _homeTab) _homeRefresh.value++;
+      if (tab == _statisticsTab) _statisticsRefresh.value++;
       return;
     }
     setState(() {
       _tab = tab;
-      if (tab == 1) _statisticsVisited = true;
-      if (tab == 2) _settingsVisited = true;
+      if (tab == _statisticsTab) _statisticsVisited = true;
+      if (tab == _settingsTab) _settingsVisited = true;
     });
-    if (tab == 0) _homeRefresh.value++;
-    if (tab == 1) _statisticsRefresh.value++;
+    if (tab == _homeTab) _homeRefresh.value++;
+    if (tab == _statisticsTab) _statisticsRefresh.value++;
+    _pageController.animateToPage(
+      tab,
+      duration: FloatingNavBar.slideDuration,
+      curve: Curves.easeOutCubic,
+    );
   }
 
   @override
@@ -71,16 +87,21 @@ class _RootScreenState extends State<RootScreen> {
       child: Stack(
         children: [
           Positioned.fill(
-            child: IndexedStack(
-              index: _tab,
+            child: PageView(
+              controller: _pageController,
+              physics: const NeverScrollableScrollPhysics(),
               children: [
-                HomeScreen(refresh: _homeRefresh),
-                _statisticsVisited
-                    ? StatisticsScreen(refresh: _statisticsRefresh)
-                    : const SizedBox.shrink(),
-                _settingsVisited
-                    ? const SettingsScreen()
-                    : const SizedBox.shrink(),
+                _KeepAlivePage(
+                  child: _statisticsVisited
+                      ? StatisticsScreen(refresh: _statisticsRefresh)
+                      : const SizedBox.shrink(),
+                ),
+                _KeepAlivePage(child: HomeScreen(refresh: _homeRefresh)),
+                _KeepAlivePage(
+                  child: _settingsVisited
+                      ? const SettingsScreen()
+                      : const SizedBox.shrink(),
+                ),
               ],
             ),
           ),
@@ -93,5 +114,27 @@ class _RootScreenState extends State<RootScreen> {
         ],
       ),
     );
+  }
+}
+
+/// Keeps a page alive while the PageView slides it off-screen.
+class _KeepAlivePage extends StatefulWidget {
+  final Widget child;
+
+  const _KeepAlivePage({required this.child});
+
+  @override
+  State<_KeepAlivePage> createState() => _KeepAlivePageState();
+}
+
+class _KeepAlivePageState extends State<_KeepAlivePage>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

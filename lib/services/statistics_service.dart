@@ -50,6 +50,28 @@ class WeekAverage {
   });
 }
 
+/// The two-hour stretch of the clock with the most recorded screen time.
+class PeakWindow {
+  /// Local clock hour the window starts at (0–23).
+  final int startHour;
+
+  /// Local clock hour the window ends at, exclusive. Can wrap past midnight.
+  final int endHour;
+
+  /// Total foreground seconds across every recorded day in the window.
+  final int totalSeconds;
+
+  const PeakWindow({
+    required this.startHour,
+    required this.endHour,
+    required this.totalSeconds,
+  });
+
+  String get label =>
+      '${startHour.toString().padLeft(2, '0')}:00–'
+      '${endHour.toString().padLeft(2, '0')}:00';
+}
+
 /// Everything the statistics page shows for one group.
 class GroupStatistics {
   final String name;
@@ -58,8 +80,8 @@ class GroupStatistics {
   final int yesterdayMinutes;
   final double? average7;
   final double? average30;
-  final int? bestDayMinutes;
-  final DateTime? bestDay;
+  final int? worstDayMinutes;
+  final DateTime? worstDay;
   final int totalMinutes;
   final int daysTracked;
 
@@ -74,8 +96,8 @@ class GroupStatistics {
     required this.yesterdayMinutes,
     required this.average7,
     required this.average30,
-    required this.bestDayMinutes,
-    required this.bestDay,
+    required this.worstDayMinutes,
+    required this.worstDay,
     required this.totalMinutes,
     required this.daysTracked,
     required this.last7,
@@ -99,9 +121,9 @@ class StatisticsSnapshot {
   final double? average7;
   final double? average30;
   final double? previousWeekAverage;
-  final int? bestDayMinutes;
-  final DateTime? bestDay;
-  final int streakDays;
+  final int? worstDayMinutes;
+  final DateTime? worstDay;
+  final PeakWindow? peakWindow;
   final int trackedDays;
   final int totalMinutes;
 
@@ -114,9 +136,9 @@ class StatisticsSnapshot {
     required this.average7,
     required this.average30,
     required this.previousWeekAverage,
-    required this.bestDayMinutes,
-    required this.bestDay,
-    required this.streakDays,
+    required this.worstDayMinutes,
+    required this.worstDay,
+    required this.peakWindow,
     required this.trackedDays,
     required this.totalMinutes,
   });
@@ -205,7 +227,7 @@ class StatisticsService {
 
     final hasData = byKey.values.any((day) => day.total > 0);
 
-    final best = byKey.values.where((day) => day.total > 0).fold<DayRecord?>(
+    final worst = byKey.values.where((day) => day.total > 0).fold<DayRecord?>(
           null,
           (current, day) =>
               current == null || day.total > current.total ? day : current,
@@ -217,15 +239,15 @@ class StatisticsService {
           byKey.values.where((day) => day.groups.containsKey(group.name));
       int total = 0;
       int tracked = 0;
-      var bestMinutes = 0;
-      DateTime? bestDate;
+      var worstMinutes = 0;
+      DateTime? worstDate;
       for (final day in groupDays) {
         final minutes = day.minutesFor(group.name);
         total += minutes;
         if (minutes > 0) tracked++;
-        if (minutes > bestMinutes) {
-          bestMinutes = minutes;
-          bestDate = day.date;
+        if (minutes > worstMinutes) {
+          worstMinutes = minutes;
+          worstDate = day.date;
         }
       }
 
@@ -238,8 +260,8 @@ class StatisticsService {
               allDays[allDays.length - 2].minutesFor(group.name),
           average7: _averageFor(group.name, last7),
           average30: _averageFor(group.name, last30),
-          bestDayMinutes: bestDate == null ? null : bestMinutes,
-          bestDay: bestDate,
+          worstDayMinutes: worstDate == null ? null : worstMinutes,
+          worstDay: worstDate,
           totalMinutes: total,
           daysTracked: tracked,
           last7: [for (final day in last7) day.minutesFor(group.name)],
@@ -268,9 +290,9 @@ class StatisticsService {
       average7: _averageOf(last7),
       average30: _averageOf(last30),
       previousWeekAverage: _averageOf(previous7),
-      bestDayMinutes: best?.total,
-      bestDay: best?.date,
-      streakDays: _streak(clock, byKey),
+      worstDayMinutes: worst?.total,
+      worstDay: worst?.date,
+      peakWindow: _peakWindow(),
       trackedDays: trackedDays,
       totalMinutes: totalMinutes,
     );
@@ -329,23 +351,38 @@ class StatisticsService {
     return weeks;
   }
 
-  /// Consecutive days with any screen time, ending today. A day that has not
-  /// been used yet is skipped rather than breaking the streak, so the number
-  /// does not drop to zero every morning before the first unlock.
-  int _streak(DateTime now, Map<String, DayRecord> byKey) {
-    var streak = 0;
-    for (var i = 0; i < StorageService.maxHistoryDays; i++) {
-      final day =
-          DateTime(now.year, now.month, now.day - i, now.hour, now.minute);
-      final record = byKey[_storage.dayKey(day)];
-      final used = record != null && record.total > 0;
-      if (used) {
-        streak++;
-      } else if (i > 0) {
-        break;
+  /// The busiest pair of adjacent clock hours across every recorded day.
+  ///
+  /// Two hours is the granularity that gives a useful answer ("14:00–16:00")
+  /// without pretending the event log can pin usage to a single minute. Null
+  /// when no hourly history has been recorded yet, so the tile shows a dash
+  /// rather than a made-up window.
+  PeakWindow? _peakWindow() {
+    final hourly = _storage.loadHourlyHistory();
+    if (hourly.isEmpty) return null;
+    final totals = List<int>.filled(24, 0);
+    for (final buckets in hourly.values) {
+      for (var hour = 0; hour < 24 && hour < buckets.length; hour++) {
+        totals[hour] += buckets[hour];
       }
     }
-    return streak;
+    var bestTotal = 0;
+    PeakWindow? peak;
+    // Descending start order makes a tie pick the later window, so a single
+    // busy hour 14:00–15:00 reports 14:00–16:00 rather than 13:00–15:00.
+    for (var start = 23; start >= 0; start--) {
+      final second = (start + 1) % 24;
+      final total = totals[start] + totals[second];
+      if (total > bestTotal) {
+        bestTotal = total;
+        peak = PeakWindow(
+          startHour: start,
+          endHour: (start + 2) % 24,
+          totalSeconds: total,
+        );
+      }
+    }
+    return peak;
   }
 
   /// Date part of a usage-day key. [StorageService.dayKey] shifts the hour

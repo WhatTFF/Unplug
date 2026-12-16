@@ -691,6 +691,61 @@ class StorageService {
     });
   }
 
+  // ─── Hourly screen time ────────────────────────────────────────────────────
+  // Foreground seconds per hour of the local clock, keyed by usage day. Used
+  // by the statistics page to answer "when in the day is the phone used most",
+  // which the daily totals cannot tell from a single number.
+  static const String _hourlyHistoryKey = 'daily_hourly_screen_seconds';
+
+  Map<String, List<int>> loadHourlyHistory() {
+    final json = _prefs?.getString(_hourlyHistoryKey);
+    if (json == null || json.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(json) as Map<String, dynamic>;
+      final result = <String, List<int>>{};
+      decoded.forEach((date, value) {
+        if (value is! List) return;
+        final buckets = List<int>.filled(24, 0);
+        for (var i = 0; i < 24 && i < value.length; i++) {
+          buckets[i] = (value[i] as num).toInt();
+        }
+        result[date] = buckets;
+      });
+      return result;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> saveHourlyEntry(String date, List<int> secondsPerHour) async {
+    final history = loadHourlyHistory();
+    final existing = history[date];
+    // Same rule as the group history: a later reading that comes back lower
+    // (a partial event query, or usage access flickering) must not erase
+    // hours that were already recorded.
+    final merged = List<int>.filled(24, 0);
+    for (var hour = 0; hour < 24; hour++) {
+      final previous = existing != null && hour < existing.length
+          ? existing[hour]
+          : 0;
+      final next = hour < secondsPerHour.length ? secondsPerHour[hour] : 0;
+      merged[hour] = next > previous ? next : previous;
+    }
+    history[date] = merged;
+    _pruneHourlyHistory(history);
+    await _prefs?.setString(_hourlyHistoryKey, jsonEncode(history));
+  }
+
+  void _pruneHourlyHistory(Map<String, List<int>> history) {
+    if (history.length <= maxHistoryDays) return;
+    final cutoff = _dayStart(DateTime.now())
+        .subtract(const Duration(days: maxHistoryDays));
+    history.removeWhere((date, _) {
+      final parsed = DateTime.tryParse(date);
+      return parsed != null && parsed.isBefore(cutoff);
+    });
+  }
+
   double? getAverageDailyMinutes({int days = 7}) {
     final history = loadDailyHistory();
     if (history.isEmpty) return null;

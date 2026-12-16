@@ -26,9 +26,11 @@ class FloatingNavBar extends StatefulWidget {
   final ValueChanged<int> onChanged;
   final List<NavDestination> destinations;
 
+  static const Duration slideDuration = Duration(milliseconds: 280);
+
   static const List<NavDestination> defaultDestinations = [
-    NavDestination(icon: CupertinoIcons.house_fill, label: 'Home'),
     NavDestination(icon: CupertinoIcons.chart_bar_fill, label: 'Statistics'),
+    NavDestination(icon: CupertinoIcons.house_fill, label: 'Home'),
     NavDestination(icon: CupertinoIcons.settings_solid, label: 'Settings'),
   ];
 
@@ -144,7 +146,7 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
                         AnimatedPositioned(
                           duration: _dragging
                               ? Duration.zero
-                              : const Duration(milliseconds: 260),
+                              : FloatingNavBar.slideDuration,
                           curve: Curves.easeOutCubic,
                           left: _bubbleLeft,
                           top: 0,
