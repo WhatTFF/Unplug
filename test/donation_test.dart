@@ -125,6 +125,9 @@ void main() {
       expect(find.text('Ko-fi'), findsOneWidget);
       expect(find.text('GitHub Sponsors'), findsOneWidget);
       expect(find.text('PayPal'), findsNothing);
+      // Contributing moved out to About & Support in Settings.
+      expect(find.text('Code and issues'), findsNothing);
+      expect(find.text('CONTRIBUTE'), findsNothing);
     });
 
     // Shipped builds have no links until the accounts exist. That state has to

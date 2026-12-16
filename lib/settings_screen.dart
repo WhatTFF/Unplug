@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'donate_screen.dart';
 import 'generated/app_version.dart';
 import 'models/app_group.dart';
@@ -68,6 +69,13 @@ class _SettingsScreenState extends State<SettingsScreen>
     );
     if (!mounted) return;
     setState(_load);
+  }
+
+  Future<void> _openUrl(String url) async {
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
   }
 
   int get _activeBlockerCount =>
@@ -327,6 +335,14 @@ class _SettingsScreenState extends State<SettingsScreen>
                             .join(' · '),
                         onTap: () => _open(const DonateScreen()),
                       ),
+                    SettingsTile(
+                      icon: CupertinoIcons.chevron_left_slash_chevron_right,
+                      iconColor: const Color(0xFF0A84FF),
+                      title: 'Contribute',
+                      subtitle: 'Code and issues on GitHub',
+                      onTap: () =>
+                          _openUrl('https://github.com/WhatTFF/Unplug'),
+                    ),
                     SettingsTile(
                       icon: CupertinoIcons.info_circle_fill,
                       iconColor: Colors.white38,

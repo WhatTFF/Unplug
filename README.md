@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <strong>Version 2.5.2</strong> · Android 7.0+ · Free · Open source · No accounts
+  <strong>Version 2.5.3</strong> · Android 7.0+ · Free · Open source · No accounts
 </p>
 
 ---
@@ -76,7 +76,7 @@ There's no Play Store listing. Get the APK from the
 [releases page](https://github.com/WhatTFF/Unplug/releases/latest), or install it from the
 [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=unplug).
 
-**2.5.2 is a beta.** GitHub keeps pre-releases out of the release the in-app
+**2.5.3 is a beta.** GitHub keeps pre-releases out of the release the in-app
 updater reads, so the banner still offers 2.3.4 until this one is promoted. The
 beta APK is on the [releases page](https://github.com/WhatTFF/Unplug/releases)
 under **Pre-release**, by hand. The update banner has two extra buttons besides
@@ -98,6 +98,12 @@ and come back, and the app picks the install back up with the APK it already
 downloaded. Nothing needs downloading twice. If the install genuinely fails,
 the banner says so and offers a retry rather than quietly sending you to a
 browser.
+
+**2.5.3 moves Contribute out of the donate page.** The **Contribute** row —
+code and issues on GitHub — is now its own button in **Settings → About &
+Support**, alongside Donate and About, instead of a section under the donation
+links. The Donate page is just donations now. Everything from 2.5.2 is
+included.
 
 **2.5.2 tidies settings and support.** The settings **ABOUT & SUPPORT** section
 now has separate **Donate** and **About** rows. The About page gains an **Orion

@@ -137,35 +137,6 @@ class DonateScreen extends StatelessWidget {
                   );
                 }).toList(),
               ),
-            const SizedBox(height: 8),
-            CupertinoListSection.insetGrouped(
-              backgroundColor: Colors.black,
-              decoration: BoxDecoration(
-                color: const Color(0xFF1C1C1E),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              header: const Text('CONTRIBUTE',
-                  style: TextStyle(color: Colors.white54)),
-              children: [
-                CupertinoListTile(
-                  backgroundColor: const Color(0xFF1C1C1E),
-                  leading: const Icon(CupertinoIcons.chevron_left_slash_chevron_right,
-                      color: Color(0xFF0A84FF), size: 22),
-                  title: const Text('Code and issues',
-                      style: TextStyle(color: Colors.white)),
-                  subtitle: const Text(
-                    'Prefer to contribute code? It is all on GitHub.',
-                    style: TextStyle(color: Colors.white38, fontSize: 12),
-                  ),
-                  trailing: const CupertinoListTileChevron(),
-                  onTap: () async {
-                    final uri =
-                        Uri.parse('https://github.com/WhatTFF/Unplug');
-                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                  },
-                ),
-              ],
-            ),
           ],
         ),
       ),

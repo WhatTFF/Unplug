@@ -106,6 +106,7 @@ void main() {
 
     expect(find.text('ABOUT & SUPPORT'), findsOneWidget);
     expect(find.text('Donate'), findsOneWidget);
+    expect(find.text('Contribute'), findsOneWidget);
     expect(find.text('About'), findsOneWidget);
   });
 
