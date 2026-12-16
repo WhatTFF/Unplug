@@ -169,6 +169,27 @@
     text-overflow: ellipsis;
   }
   .wheel-item:hover { border-color: #3b3b45; text-decoration: none; }
+  .wheel-item.phone {
+    position: relative;
+    padding: 9px;
+    border-radius: 30px;
+    border-color: #34343d;
+    background: #141418;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05);
+  }
+  .wheel-item.phone::before {
+    content: "";
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 34%;
+    height: 8px;
+    border-radius: 999px;
+    background: #0b0b0f;
+    z-index: 2;
+  }
+  .wheel-item.phone img { border-radius: 22px; }
   .wheel-item.is-active {
     border-color: #3b3b45;
     box-shadow: 0 24px 60px rgba(10,132,255,0.18);
@@ -320,13 +341,11 @@
             <img src="screenshots/statistics-page.jpg" alt="Statistics: local-only notice, overview tiles, daily and weekly screen-time charts" loading="lazy">
             <span class="cap">Statistics</span>
           </a>
-          <a class="wheel-item" href="screenshots/settings-page.jpg" target="_blank" rel="noopener">
+          <a class="wheel-item phone" href="screenshots/settings-page.jpg" target="_blank" rel="noopener">
             <img src="screenshots/settings-page.jpg" alt="Settings index: app groups, in-app tab blockers, rewards, daily reset, settings lock, about" loading="lazy">
-            <span class="cap">Settings</span>
           </a>
-          <a class="wheel-item" href="screenshots/group-settings-page.jpg" target="_blank" rel="noopener">
+          <a class="wheel-item phone" href="screenshots/group-settings-page.jpg" target="_blank" rel="noopener">
             <img src="screenshots/group-settings-page.jpg" alt="Group page: daily limit, apps, open gate, break reminder, time alerts and delete" loading="lazy">
-            <span class="cap">Group settings</span>
           </a>
           <a class="wheel-item" href="screenshots/wait-challange.jpg" target="_blank" rel="noopener">
             <img src="screenshots/wait-challange.jpg" alt="Wait screen with the optional Want to donate? prompt" loading="lazy">
