@@ -12,15 +12,15 @@
 <meta property="og:site_name" content="Unplug">
 <meta property="og:title" content="Unplug — Android screen time limiter">
 <meta property="og:description" content="A free, open-source Android screen time limiter that blocks distracting tabs, not the apps you need. No account, tracking or cloud.">
-<meta property="og:image" content="https://whattff.github.io/Unplug/screenshots/dashboard.png">
-<meta property="og:image:alt" content="Unplug Android app dashboard showing screen time and app-group limits">
+<meta property="og:image" content="https://whattff.github.io/Unplug/screenshots/home-page.jpg">
+<meta property="og:image:alt" content="Unplug Android app home screen showing today's screen time and app-group limits">
 <meta property="og:url" content="https://whattff.github.io/Unplug/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Unplug — Android screen time limiter">
 <meta name="twitter:description" content="A free, open-source Android screen time limiter that blocks distracting tabs, not the apps you need.">
-<meta name="twitter:image" content="https://whattff.github.io/Unplug/screenshots/dashboard.png">
-<meta name="twitter:image:alt" content="Unplug Android app dashboard showing screen time and app-group limits">
+<meta name="twitter:image" content="https://whattff.github.io/Unplug/screenshots/home-page.jpg">
+<meta name="twitter:image:alt" content="Unplug Android app home screen showing today's screen time and app-group limits">
 <link rel="icon" href="ic_launcher.png">
 <script type="application/ld+json">
 {
@@ -34,7 +34,7 @@
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "license": "https://www.gnu.org/licenses/gpl-3.0.html",
   "downloadUrl": "https://github.com/WhatTFF/Unplug/releases/latest",
-  "image": "https://whattff.github.io/Unplug/screenshots/dashboard.png"
+  "image": "https://whattff.github.io/Unplug/screenshots/home-page.jpg"
 }
 </script>
 <style>
@@ -124,16 +124,83 @@
   .lede { color: var(--muted); max-width: 68ch; }
   .lede strong { color: var(--text); font-weight: 600; }
 
-  /* shots */
-  .shots { display: grid; grid-template-columns: repeat(3, 1fr) 1.12fr; gap: 14px; margin-top: 26px; align-items: start; }
-  .shots a { display: block; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--panel); }
-  .shots a:hover { border-color: #3b3b45; text-decoration: none; }
-  .shots img { display: block; width: 100%; }
-  .shots .cap { display: block; padding: 9px 12px; font-size: 0.82rem; color: var(--muted); }
-  .shots a.tall { grid-column: 4; grid-row: 1 / span 2; }
-  @media (max-width: 720px) {
-    .shots { grid-template-columns: repeat(2, 1fr); }
-    .shots a.tall { grid-column: auto; grid-row: auto; }
+  /* shots: scrollable wheel */
+  .wheel-wrap { position: relative; margin-top: 26px; }
+  .wheel {
+    --item-w: clamp(150px, 32vw, 230px);
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    padding: 28px calc(50% - var(--item-w) / 2) 22px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    cursor: grab;
+    touch-action: pan-x;
+  }
+  .wheel::-webkit-scrollbar { display: none; }
+  .wheel.dragging { scroll-snap-type: none; scroll-behavior: auto; cursor: grabbing; }
+  .wheel-item {
+    flex: 0 0 var(--item-w);
+    scroll-snap-align: center;
+    display: block;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    transform: scale(0.74);
+    opacity: 0.45;
+    transition: opacity 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    text-decoration: none;
+    will-change: transform, opacity;
+  }
+  .wheel-item img { display: block; width: 100%; height: auto; }
+  .wheel-item .cap {
+    display: block;
+    padding: 9px 12px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wheel-item:hover { border-color: #3b3b45; text-decoration: none; }
+  .wheel-item.is-active {
+    border-color: #3b3b45;
+    box-shadow: 0 24px 60px rgba(10,132,255,0.18);
+    cursor: zoom-in;
+  }
+  .wheel-item.is-active .cap { color: var(--text); }
+  .wheel-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: rgba(27,27,31,0.88);
+    color: var(--text);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+  .wheel-nav:hover { background: #232329; }
+  .wheel-nav.prev { left: 4px; }
+  .wheel-nav.next { right: 4px; }
+  @media (max-width: 640px) {
+    .wheel { --item-w: clamp(140px, 44vw, 190px); gap: 10px; }
+    .wheel-nav { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wheel { scroll-behavior: auto; }
+    .wheel-item { transition: none; }
   }
 
   /* cards */
@@ -239,15 +306,54 @@
     <div class="wrap">
       <p class="eyebrow">See it</p>
       <h2>Every screen, from a real device</h2>
-      <p class="lede">Not mock-ups. Captured on a phone running the shipped build. Tap any of them for full size.</p>
-      <div class="shots">
-        <a href="screenshots/dashboard.png"><img src="screenshots/dashboard.png" alt="Dashboard: today's screen time ring, group counters and per-group limits" loading="lazy"><span class="cap">Dashboard</span></a>
-        <a href="screenshots/lock-screen-countdown.png"><img src="screenshots/lock-screen-countdown.png" alt="Lock screen: five-second countdown before anything is tappable" loading="lazy"><span class="cap">Five seconds first</span></a>
-        <a href="screenshots/lock-screen-options.png"><img src="screenshots/lock-screen-options.png" alt="Lock screen offering Wait or Type 50 words for extra time" loading="lazy"><span class="cap">Wait, or type</span></a>
-        <a href="screenshots/writing-challenge.png"><img src="screenshots/writing-challenge.png" alt="The 50-word challenge, matched exactly" loading="lazy"><span class="cap">The 50-word challenge</span></a>
-        <a href="screenshots/open-gate.png"><img src="screenshots/open-gate.png" alt="Open gate: countdown before an app opens" loading="lazy"><span class="cap">Open gate</span></a>
-        <a href="screenshots/break-reminder.png"><img src="screenshots/break-reminder.png" alt="Break reminder after continuous minutes in an app" loading="lazy"><span class="cap">Break reminder</span></a>
-        <a class="tall" href="screenshots/settings.png"><img src="screenshots/settings.png" alt="Settings index: app groups, in-app tab blockers, rewards, daily reset, settings lock, about" loading="lazy"><span class="cap">Settings</span></a>
+      <p class="lede">Not mock-ups. Scroll the wheel or drag it: the focused screen in the centre is
+      full size, the ones to either side are smaller. Tap a side screen to bring it to the centre,
+      or the centre one for full size.</p>
+      <div class="wheel-wrap">
+        <button class="wheel-nav prev" type="button" aria-label="Previous screenshot">&#8249;</button>
+        <div class="wheel" id="shot-wheel" tabindex="0" role="region" aria-label="Unplug screenshots carousel">
+          <a class="wheel-item" href="screenshots/home-page.jpg" target="_blank" rel="noopener">
+            <img src="screenshots/home-page.jpg" alt="Home dashboard: today's screen time ring, group counters and per-group limits" loading="lazy">
+            <span class="cap">Home</span>
+          </a>
+          <a class="wheel-item" href="screenshots/statistics-page.jpg" target="_blank" rel="noopener">
+            <img src="screenshots/statistics-page.jpg" alt="Statistics: local-only notice, overview tiles, daily and weekly screen-time charts" loading="lazy">
+            <span class="cap">Statistics</span>
+          </a>
+          <a class="wheel-item" href="screenshots/settings-page.jpg" target="_blank" rel="noopener">
+            <img src="screenshots/settings-page.jpg" alt="Settings index: app groups, in-app tab blockers, rewards, daily reset, settings lock, about" loading="lazy">
+            <span class="cap">Settings</span>
+          </a>
+          <a class="wheel-item" href="screenshots/group-settings-page.jpg" target="_blank" rel="noopener">
+            <img src="screenshots/group-settings-page.jpg" alt="Group page: daily limit, apps, open gate, break reminder, time alerts and delete" loading="lazy">
+            <span class="cap">Group settings</span>
+          </a>
+          <a class="wheel-item" href="screenshots/wait-challange.jpg" target="_blank" rel="noopener">
+            <img src="screenshots/wait-challange.jpg" alt="Wait screen with the optional Want to donate? prompt" loading="lazy">
+            <span class="cap">Wait &amp; donate</span>
+          </a>
+          <a class="wheel-item" href="screenshots/lock-screen-countdown.png" target="_blank" rel="noopener">
+            <img src="screenshots/lock-screen-countdown.png" alt="Lock screen: five-second countdown before anything is tappable" loading="lazy">
+            <span class="cap">Five seconds first</span>
+          </a>
+          <a class="wheel-item" href="screenshots/lock-screen-options.png" target="_blank" rel="noopener">
+            <img src="screenshots/lock-screen-options.png" alt="Lock screen offering Wait or Type 50 words for extra time" loading="lazy">
+            <span class="cap">Wait, or type</span>
+          </a>
+          <a class="wheel-item" href="screenshots/writing-challenge.png" target="_blank" rel="noopener">
+            <img src="screenshots/writing-challenge.png" alt="The 50-word challenge, matched exactly" loading="lazy">
+            <span class="cap">The 50-word challenge</span>
+          </a>
+          <a class="wheel-item" href="screenshots/open-gate.png" target="_blank" rel="noopener">
+            <img src="screenshots/open-gate.png" alt="Open gate: countdown before an app opens" loading="lazy">
+            <span class="cap">Open gate</span>
+          </a>
+          <a class="wheel-item" href="screenshots/break-reminder.png" target="_blank" rel="noopener">
+            <img src="screenshots/break-reminder.png" alt="Break reminder after continuous minutes in an app" loading="lazy">
+            <span class="cap">Break reminder</span>
+          </a>
+        </div>
+        <button class="wheel-nav next" type="button" aria-label="Next screenshot">&#8250;</button>
       </div>
     </div>
   </section>
@@ -516,6 +622,117 @@
     </p>
   </div>
 </footer>
+
+<script>
+  // Screenshot wheel: the item nearest the centre is full size, sides shrink,
+  // and a scroll, drag, tap or arrow key snaps it back to the nearest screen.
+  (function () {
+    var wheel = document.getElementById('shot-wheel');
+    if (!wheel) return;
+    var items = Array.prototype.slice.call(wheel.querySelectorAll('.wheel-item'));
+    if (!items.length) return;
+    var prev = document.querySelector('.wheel-nav.prev');
+    var next = document.querySelector('.wheel-nav.next');
+    var activeIndex = 0;
+    var raf = null;
+
+    function update() {
+      raf = null;
+      var center = wheel.scrollLeft + wheel.clientWidth / 2;
+      var best = 0;
+      var bestDist = Infinity;
+      var data = items.map(function (item, i) {
+        var itemCenter = item.offsetLeft + item.offsetWidth / 2;
+        var d = Math.abs(itemCenter - center);
+        if (d < bestDist) { bestDist = d; best = i; }
+        return { item: item, d: d };
+      });
+      activeIndex = best;
+      var span = (items[0].offsetWidth || 200) * 1.15;
+      data.forEach(function (entry, i) {
+        var t = Math.min(1, entry.d / span);
+        entry.item.style.transform = 'scale(' + (1 - 0.26 * t).toFixed(3) + ')';
+        entry.item.style.opacity = (1 - 0.55 * t).toFixed(3);
+        entry.item.classList.toggle('is-active', i === best);
+      });
+    }
+
+    function schedule() {
+      if (raf !== null) return;
+      raf = requestAnimationFrame(update);
+    }
+
+    function scrollToItem(index, instant) {
+      index = Math.max(0, Math.min(items.length - 1, index));
+      var item = items[index];
+      var target = item.offsetLeft + item.offsetWidth / 2 - wheel.clientWidth / 2;
+      wheel.scrollTo({ left: target, behavior: instant ? 'auto' : 'smooth' });
+    }
+
+    wheel.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', function () {
+      update();
+      scrollToItem(activeIndex, true);
+    });
+
+    if (prev) prev.addEventListener('click', function () { scrollToItem(activeIndex - 1); });
+    if (next) next.addEventListener('click', function () { scrollToItem(activeIndex + 1); });
+
+    wheel.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); scrollToItem(activeIndex - 1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); scrollToItem(activeIndex + 1); }
+    });
+
+    items.forEach(function (item, i) {
+      item.addEventListener('click', function (e) {
+        if (!item.classList.contains('is-active')) {
+          e.preventDefault();
+          scrollToItem(i);
+        }
+      });
+    });
+
+    // Mouse drag; touch and trackpads already scroll the strip natively.
+    var dragging = false, moved = false, startX = 0, startScroll = 0, suppressClick = false;
+    wheel.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      dragging = true; moved = false; startX = e.clientX; startScroll = wheel.scrollLeft;
+      wheel.classList.add('dragging');
+    });
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      wheel.classList.remove('dragging');
+      if (moved) {
+        suppressClick = true;
+        update();
+        scrollToItem(activeIndex);
+        setTimeout(function () { suppressClick = false; }, 50);
+      }
+    }
+    window.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var dx = e.clientX - startX;
+      if (Math.abs(dx) > 4) moved = true;
+      if (moved) {
+        wheel.scrollLeft = startScroll - dx;
+        schedule();
+      }
+    });
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+    wheel.addEventListener('click', function (e) {
+      if (suppressClick) {
+        e.preventDefault();
+        e.stopPropagation();
+        suppressClick = false;
+      }
+    }, true);
+
+    update();
+    window.addEventListener('load', update);
+  })();
+</script>
 
 <script>
   // Version and APK size come from the release API so this page can't go stale.

@@ -1,43 +1,89 @@
 # Screenshots
 
-Captured on a real device against 2.3.0. Seven screens are in; the ones still
-listed as placeholders are waiting on a GIF or a second pass. Nothing on this
-page is a mock-up — every image below is a screenshot of the shipped app.
+Captured on a real device against the current builds. Nothing on this page is a
+mock-up — every image below is a screenshot of the shipped app.
 
 <p align="center">
-  <img src="screenshots/dashboard.png" width="240" alt="Unplug dashboard">
+  <img src="screenshots/home-page.jpg" width="240" alt="Unplug Home dashboard">
 </p>
 
 ---
 
-## What's here, and what's still missing
+## Every screen
 
-| Screen | Format | File | Status |
-|---|---|---|---|
-| Dashboard | PNG | `screenshots/dashboard.png` | ✅ captured |
-| The lock screen, five-second hold | PNG | `screenshots/lock-screen-countdown.png` | ✅ captured |
-| The lock screen, wait or write | PNG | `screenshots/lock-screen-options.png` | ✅ captured |
-| The 50-word challenge | PNG | `screenshots/writing-challenge.png` | ✅ captured |
-| Open gate countdown | PNG | `screenshots/open-gate.png` | ✅ captured |
-| Break reminder | PNG | `screenshots/break-reminder.png` | ✅ captured |
-| Locked settings | PNG | `screenshots/settings.png` | ✅ captured |
-| First run and permissions | PNG | `screenshots/onboarding.png` | ⬜ pending |
-| Groups and daily limits | PNG | `screenshots/groups.png` | ⬜ pending |
-| Picking apps for a group | PNG | `screenshots/app-picker.png` | ⬜ pending |
-| Blocked tabs per app | PNG | `screenshots/tab-blockers.png` | ⬜ pending |
-| The wait timer wheel | GIF | `screenshots/wait-timer.gif` | ⬜ pending |
-| Update banner | PNG | `screenshots/update-banner.png` | ⬜ pending |
+| Screen | File |
+|---|---|
+| Home (Dashboard) | `screenshots/home-page.jpg` |
+| Statistics | `screenshots/statistics-page.jpg` |
+| Settings index | `screenshots/settings-page.jpg` |
+| A group's own page | `screenshots/group-settings-page.jpg` |
+| The wait screen, with the donate prompt | `screenshots/wait-challange.jpg` |
+| The lock screen, five-second hold | `screenshots/lock-screen-countdown.png` |
+| The lock screen, wait or write | `screenshots/lock-screen-options.png` |
+| The 50-word challenge | `screenshots/writing-challenge.png` |
+| Open gate countdown | `screenshots/open-gate.png` |
+| Break reminder | `screenshots/break-reminder.png` |
 
 ---
 
-## Dashboard
+## Home (Dashboard)
 
-The ring chart of today's screen time against the weekly average, the group and
+The ring chart of today's screen time against the weekly average, group and
 status counters, and per-group progress. A group that has spent its limit shows
-**DONE** and offers **+time**; one still running shows minutes left.
+**DONE** and offers **+time**; one still running shows minutes left. The
+floating bar at the bottom switches between Statistics, Home and Settings.
 
 <p align="center">
-  <img src="screenshots/dashboard.png" width="280" alt="Dashboard">
+  <img src="screenshots/home-page.jpg" width="280" alt="Home dashboard">
+</p>
+
+---
+
+## Statistics
+
+The local-only notice, the overview tiles (today, 7-day average, 30-day
+average, peak time, worst day, all time), the daily screen-time chart with its
+7/30-day toggle and tap-for-detail popups, the weekly average chart, per-group
+cards and the day-by-day breakdown.
+
+<p align="center">
+  <img src="screenshots/statistics-page.jpg" width="280" alt="Statistics page">
+</p>
+
+---
+
+## Settings
+
+The settings index: app groups, in-app tab blockers, rewards, daily reset and
+settings lock. Tap a group to open its own page. Tightening is free; loosening
+asks for the wait or the challenge.
+
+<p align="center">
+  <img src="screenshots/settings-page.jpg" width="280" alt="Settings index">
+</p>
+
+---
+
+## A group's own page
+
+One group in full: today's usage against its daily limit, the apps inside it,
+the three guards — open gate, break reminder, time alerts — and the danger
+zone. Every change saves immediately; there is no Save button.
+
+<p align="center">
+  <img src="screenshots/group-settings-page.jpg" width="280" alt="Group settings page">
+</p>
+
+---
+
+## The wait screen and donate prompt
+
+The wait dialog with its optional "Want to donate?" prompt. The countdown
+freezes while the donate page is open and resumes where it left off. The copy
+notes that Unplug is built by one 17-year-old solo developer.
+
+<p align="center">
+  <img src="screenshots/wait-challange.jpg" width="280" alt="Wait screen with the donate prompt">
 </p>
 
 ---
@@ -99,78 +145,16 @@ asks. **Close** appears once the prompt has had five seconds to land.
 
 ---
 
-## Settings
-
-The settings index: groups, the in-app tab blockers, the reward-to-time ratio,
-the daily reset hour and the settings lock. Tap a group and its own page opens —
-limit, apps, open gate, break reminder, time alerts, bonus time. Tightening is
-free; loosening asks for the wait or the challenge.
-
-<p align="center">
-  <img src="screenshots/settings.png" width="280" alt="Settings">
-</p>
-
----
-
-## Still to capture
-
-### First run and permissions
-
-Three permissions, each explained on its own card before the system dialog
-appears. Usage Access, Accessibility Service, Display over other apps.
-
-<img src="screenshots/coming-soon.svg" width="280" alt="Onboarding — screenshot coming soon">
-
-### Groups and daily limits
-
-A group's own page: its daily limit, the apps inside it, and the optional
-catches — open gate, break reminder, time alerts.
-
-<img src="screenshots/coming-soon.svg" width="280" alt="Groups and limits — screenshot coming soon">
-
-### Picking apps for a group
-
-The installed-app list, with search and multi-select. Groups are not limited to
-social apps; the limit works on anything Android counts usage for.
-
-<img src="screenshots/coming-soon.svg" width="280" alt="App picker — screenshot coming soon">
-
-### Blocked tabs per app
-
-Per-app switches for Shorts, Reels, Spotlight, Stories, For You and the rest.
-Each one is off until you turn it on. Also shows custom keywords. (The global
-blocker list is visible in [locked settings](#locked-settings); this is the
-per-app page.)
-
-<img src="screenshots/coming-soon.svg" width="280" alt="Tab blockers — screenshot coming soon">
-
-### The wait timer wheel
-
-The min / sec wheel, 30 seconds to 3:59. The timer stops if you leave the app or
-shrink the window.
-
-<img src="screenshots/coming-soon.svg" width="280" alt="Wait timer — GIF coming soon">
-
-### Update banner
-
-The in-app update prompt: download the APK, hand it to Android's installer,
-stay in the app. The fallback link appears only if the download fails.
-
-<img src="screenshots/coming-soon.svg" width="280" alt="Update banner — screenshot coming soon">
-
----
-
 ## Contributing a screenshot
 
 Device screenshots are welcome and will be credited. Before adding one:
 
 - Use a release build on a real device, not an emulator or a mock-up.
-- Portrait, PNG or GIF, long edge at least 1080px.
+- Portrait, PNG or JPG, long edge at least 1080px.
 - Clear any personal data: group names, app lists, notification shadows.
 - Keep the status bar readable — the time and battery are useful context.
-- Drop the file into `docs/screenshots/` using the name from the table above,
-  then replace the matching `<img src="screenshots/coming-soon.svg">` on this
-  page with the real file. Leave everything else alone.
+- Drop the file into `docs/screenshots/`, add it to the website carousel in
+  `docs/index.html`, and add a section on this page.
 
 README screenshots are linked from the main [README](../README.md), so a new
-image shows up in two places.
+image shows up in both places.

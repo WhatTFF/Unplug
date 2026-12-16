@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <strong>Version 2.5.4</strong> · Android 7.0+ · Free · Open source · No accounts
+  <strong>Version 3.0.0</strong> · Android 7.0+ · Free · Open source · No accounts
 </p>
 
 ---
@@ -44,29 +44,16 @@ The difference from apps like this that you hate: it doesn't delete anything, an
 
 ## See it
 
-<div align="center">
-<table>
-  <tr>
-    <td valign="top"><a href="docs/screenshots/dashboard.png"><img src="docs/screenshots/dashboard.png" width="161" alt="Dashboard"></a></td>
-    <td valign="top"><a href="docs/screenshots/lock-screen-countdown.png"><img src="docs/screenshots/lock-screen-countdown.png" width="161" alt="Lock screen, five-second countdown"></a></td>
-    <td valign="top"><a href="docs/screenshots/lock-screen-options.png"><img src="docs/screenshots/lock-screen-options.png" width="161" alt="Lock screen, wait or type"></a></td>
-    <td rowspan="2" valign="top"><a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" width="180" alt="Settings"></a></td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="docs/screenshots/open-gate.png"><img src="docs/screenshots/open-gate.png" width="161" alt="Open gate"></a></td>
-    <td valign="top"><a href="docs/screenshots/writing-challenge.png"><img src="docs/screenshots/writing-challenge.png" width="161" alt="50-word writing challenge"></a></td>
-    <td valign="top"><a href="docs/screenshots/break-reminder.png"><img src="docs/screenshots/break-reminder.png" width="161" alt="Break reminder"></a></td>
-  </tr>
-</table>
-</div>
+<p align="center">
+  <a href="docs/screenshots/home-page.jpg"><img src="docs/screenshots/home-page.jpg" width="160" alt="Home dashboard"></a>
+  <a href="docs/screenshots/statistics-page.jpg"><img src="docs/screenshots/statistics-page.jpg" width="160" alt="Statistics"></a>
+  <a href="docs/screenshots/settings-page.jpg"><img src="docs/screenshots/settings-page.jpg" width="160" alt="Settings"></a>
+  <a href="docs/screenshots/group-settings-page.jpg"><img src="docs/screenshots/group-settings-page.jpg" width="160" alt="Group settings"></a>
+</p>
 
-Dashboard, the lock screen before and after its five-second hold, the open gate,
-the 50-word challenge and the break reminder on the left; settings on the right.
-Settings is an index now — a group opens its own page for its limit, its apps
-and its three guards — **[click it](docs/screenshots/settings.png)** for the
-readable size.
-
-**[The gallery page](docs/SCREENSHOTS.md)** has every shot at full resolution.
+Home, Statistics, Settings and a group's own page. **[The gallery page](docs/SCREENSHOTS.md)**
+has all ten screenshots at full resolution, from the lock screen to the wait
+dialog.
 
 ---
 
@@ -76,11 +63,8 @@ There's no Play Store listing. Get the APK from the
 [releases page](https://github.com/WhatTFF/Unplug/releases/latest), or install it from the
 [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=unplug).
 
-**2.5.4 is a beta.** GitHub keeps pre-releases out of the release the in-app
-updater reads, so the banner still offers 2.3.4 until this one is promoted. The
-beta APK is on the [releases page](https://github.com/WhatTFF/Unplug/releases)
-under **Pre-release**, by hand. The update banner has two extra buttons besides
-tap-to-update:
+**3.0.0 is the current release, and the in-app banner will offer it.** The
+update banner has two extra buttons besides tap-to-update:
 
 - **Update via Orion Store** opens the
   [Orion Store listing](https://rookieenough.github.io/Orion-Data/app/?id=unplug)
@@ -98,6 +82,23 @@ and come back, and the app picks the install back up with the APK it already
 downloaded. Nothing needs downloading twice. If the install genuinely fails,
 the banner says so and offers a retry rather than quietly sending you to a
 browser.
+
+**3.0.0 is a UI/UX refresh.** The app now centres on a floating three-tab bar —
+**Statistics | Home | Settings** — with Home in the middle as the default
+screen. Tapping a tab slides the page in step with the blue bubble, and
+dragging the bubble drags the page with it. Settings is an index now: a group
+opens its own page for its limit, apps, open gate, break reminder, time alerts,
+bonus time and delete, while tab blockers, rewards, daily reset, settings lock,
+About & Support and Contribute live on their own rows. Statistics shows a
+local-only notice, an overview (today, 7-day average, 30-day average, peak
+time, worst day, all time), a daily bar chart with a 7/30-day toggle and
+tap-for-detail popups, eight-week averages, per-group cards and a day-by-day
+breakdown, plus a Support Unplug card. About & Support has separate Donate,
+Contribute and About rows; About adds Orion Store and About me links alongside
+Open Source, Contact & Feedback and Version. Donation copy everywhere notes the
+lone 17-year-old developer. Screenshots in the README and on the website are
+refreshed for this release.
+Everything from 2.5.4 is included.
 
 **2.5.4 drags the page with the bubble.** Dragging the floating bubble along
 the bar now drags the tab page animation with it: the incoming page follows the
@@ -174,7 +175,7 @@ selected/active tab, so chats stay open while the real Spotlight tab still gets
 blocked.
 
 - Android 7.0 or newer
-- ~50 MB
+- ~52 MB
 - You'll need to allow your browser to "install unknown apps"
 
 **Your phone will warn you. That's expected, and it's about the app, not you.** Google Play Protect flags any app it hasn't seen before — Unplug is new and has almost no installs, so it has no reputation with Google. The warning means *"I don't know this app"*, **not** *"I found something bad"*.
