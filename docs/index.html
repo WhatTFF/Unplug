@@ -159,15 +159,6 @@
     will-change: transform, opacity;
   }
   .wheel-item img { display: block; width: 100%; height: auto; }
-  .wheel-item .cap {
-    display: block;
-    padding: 9px 12px;
-    font-size: 0.82rem;
-    color: var(--muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
   .wheel-item:hover { border-color: #3b3b45; text-decoration: none; }
   .wheel-item.phone {
     position: relative;
@@ -195,7 +186,6 @@
     box-shadow: 0 24px 60px rgba(10,132,255,0.18);
     cursor: zoom-in;
   }
-  .wheel-item.is-active .cap { color: var(--text); }
   .wheel-nav {
     position: absolute;
     top: 50%;
@@ -333,13 +323,11 @@
       <div class="wheel-wrap">
         <button class="wheel-nav prev" type="button" aria-label="Previous screenshot">&#8249;</button>
         <div class="wheel" id="shot-wheel" tabindex="0" role="region" aria-label="Unplug screenshots carousel">
-          <a class="wheel-item" href="screenshots/home-page.jpg" target="_blank" rel="noopener">
+          <a class="wheel-item phone" href="screenshots/home-page.jpg" target="_blank" rel="noopener">
             <img src="screenshots/home-page.jpg" alt="Home dashboard: today's screen time ring, group counters and per-group limits" loading="lazy">
-            <span class="cap">Home</span>
           </a>
-          <a class="wheel-item" href="screenshots/statistics-page.jpg" target="_blank" rel="noopener">
+          <a class="wheel-item phone" href="screenshots/statistics-page.jpg" target="_blank" rel="noopener">
             <img src="screenshots/statistics-page.jpg" alt="Statistics: local-only notice, overview tiles, daily and weekly screen-time charts" loading="lazy">
-            <span class="cap">Statistics</span>
           </a>
           <a class="wheel-item phone" href="screenshots/settings-page.jpg" target="_blank" rel="noopener">
             <img src="screenshots/settings-page.jpg" alt="Settings index: app groups, in-app tab blockers, rewards, daily reset, settings lock, about" loading="lazy">
@@ -347,29 +335,23 @@
           <a class="wheel-item phone" href="screenshots/group-settings-page.jpg" target="_blank" rel="noopener">
             <img src="screenshots/group-settings-page.jpg" alt="Group page: daily limit, apps, open gate, break reminder, time alerts and delete" loading="lazy">
           </a>
-          <a class="wheel-item" href="screenshots/wait-challange.jpg" target="_blank" rel="noopener">
+          <a class="wheel-item phone" href="screenshots/wait-challange.jpg" target="_blank" rel="noopener">
             <img src="screenshots/wait-challange.jpg" alt="Wait screen with the optional Want to donate? prompt" loading="lazy">
-            <span class="cap">Wait &amp; donate</span>
           </a>
-          <a class="wheel-item" href="screenshots/lock-screen-countdown.png" target="_blank" rel="noopener">
+          <a class="wheel-item phone" href="screenshots/lock-screen-countdown.png" target="_blank" rel="noopener">
             <img src="screenshots/lock-screen-countdown.png" alt="Lock screen: five-second countdown before anything is tappable" loading="lazy">
-            <span class="cap">Five seconds first</span>
           </a>
-          <a class="wheel-item" href="screenshots/lock-screen-options.png" target="_blank" rel="noopener">
+          <a class="wheel-item phone" href="screenshots/lock-screen-options.png" target="_blank" rel="noopener">
             <img src="screenshots/lock-screen-options.png" alt="Lock screen offering Wait or Type 50 words for extra time" loading="lazy">
-            <span class="cap">Wait, or type</span>
           </a>
-          <a class="wheel-item" href="screenshots/writing-challenge.png" target="_blank" rel="noopener">
+          <a class="wheel-item phone" href="screenshots/writing-challenge.png" target="_blank" rel="noopener">
             <img src="screenshots/writing-challenge.png" alt="The 50-word challenge, matched exactly" loading="lazy">
-            <span class="cap">The 50-word challenge</span>
           </a>
-          <a class="wheel-item" href="screenshots/open-gate.png" target="_blank" rel="noopener">
+          <a class="wheel-item phone" href="screenshots/open-gate.png" target="_blank" rel="noopener">
             <img src="screenshots/open-gate.png" alt="Open gate: countdown before an app opens" loading="lazy">
-            <span class="cap">Open gate</span>
           </a>
-          <a class="wheel-item" href="screenshots/break-reminder.png" target="_blank" rel="noopener">
+          <a class="wheel-item phone" href="screenshots/break-reminder.png" target="_blank" rel="noopener">
             <img src="screenshots/break-reminder.png" alt="Break reminder after continuous minutes in an app" loading="lazy">
-            <span class="cap">Break reminder</span>
           </a>
         </div>
         <button class="wheel-nav next" type="button" aria-label="Next screenshot">&#8250;</button>
