@@ -1,0 +1,1251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<title>Unplug — UI preview</title>
+<style>
+  :root {
+    --bg: #000;
+    --surface: #1c1c1e;
+    --surface2: #2c2c2e;
+    --line: #2c2c2e;
+    --blue: #0a84ff;
+    --green: #30d158;
+    --red: #ff3b30;
+    --orange: #ff9f0a;
+    --yellow: #ffd60a;
+    --pink: #ff5e5b;
+    --text: #fff;
+    --muted: rgba(255,255,255,.38);
+    --muted2: rgba(255,255,255,.54);
+    --muted3: rgba(255,255,255,.7);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #000; color: var(--text); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 18%, #16161a, #000 68%);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; }
+  .ic { display: inline-block; flex: 0 0 auto; vertical-align: middle; overflow: visible; }
+
+  .phone {
+    position: relative;
+    width: min(390px, 100vw);
+    height: min(844px, 100dvh);
+    background: #000;
+    border-radius: 44px;
+    border: 1px solid #2a2a2e;
+    box-shadow: 0 30px 80px rgba(0,0,0,.7), 0 0 0 8px #0d0d0f;
+    overflow: hidden;
+  }
+  @media (max-width: 480px), (max-height: 780px) {
+    .phone { width: 100vw; height: 100dvh; border-radius: 0; border: 0; box-shadow: none; }
+  }
+  .app { position: relative; width: 100%; height: 100%; background: #000; overflow: hidden; }
+
+  /* pages */
+  .pages { display: flex; width: 300%; height: 100%; transition: transform .28s cubic-bezier(.215,.61,.355,1); will-change: transform; }
+  .page { width: 33.3333%; flex: 0 0 33.3333%; height: 100%; overflow-y: auto; overflow-x: hidden; padding-bottom: 112px; scrollbar-width: none; }
+  .page::-webkit-scrollbar { display: none; }
+
+  .large-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 30px 14px 8px 20px; }
+  .large-head h1 { margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -.025em; line-height: 1.05; }
+  .icon-btn { background: none; border: 0; padding: 8px; color: var(--muted2); cursor: pointer; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+  .icon-btn:active { background: rgba(255,255,255,.08); }
+  .spin { animation: spin .6s ease; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* home */
+  .ring-wrap { display: flex; justify-content: center; padding: 10px 0 10px; }
+  .ring { position: relative; width: 236px; height: 236px; border-radius: 50%; background: #121212; display: flex; align-items: center; justify-content: center; }
+  .ring svg { width: 204px; height: 204px; display: block; }
+  .ring-prog { transition: stroke-dashoffset .5s ease; }
+  .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+  .ring-big { font-size: 38px; font-weight: 800; letter-spacing: -1px; line-height: 1.1; }
+  .ring-label { font-size: 12.5px; color: var(--muted2); font-weight: 500; margin-top: 3px; }
+  .ring-sub { font-size: 12px; font-weight: 600; margin-top: 2px; }
+
+  .pad { padding: 0 16px; }
+  .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat-card { background: var(--surface); border-radius: 14px; padding: 12px 12px 11px; border: 1px solid rgba(255,255,255,.04); }
+  .stat-card .ic { margin-bottom: 6px; }
+  .stat-val { font-size: 22px; font-weight: 800; line-height: 1.15; }
+  .stat-lab { font-size: 12px; color: var(--muted2); }
+
+  .sec-head { color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; margin: 22px 4px 8px; }
+  .sec-foot { color: rgba(255,255,255,.3); font-size: 12px; line-height: 1.35; padding: 8px 4px 0; }
+  .card { background: var(--surface); border-radius: 14px; overflow: hidden; }
+  .group-tile { display: block; width: 100%; background: var(--surface); border: 0; padding: 13px 16px 12px; text-align: left; cursor: pointer; }
+  .group-tile:active { background: #232327; }
+  .group-tile + .group-tile { border-top: .5px solid var(--line); }
+  .group-top { display: flex; align-items: center; gap: 12px; }
+  .group-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .group-main { flex: 1; min-width: 0; }
+  .group-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .group-sub { font-size: 12px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .group-right { text-align: right; flex: 0 0 auto; }
+  .group-state { font-size: 15px; font-weight: 700; }
+  .group-hint { font-size: 11px; color: var(--muted); display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 1px; }
+  .bonus-chip { background: rgba(255,59,48,.15); color: var(--red); font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 6px; border: 0; cursor: pointer; }
+  .bar { height: 4px; border-radius: 4px; background: var(--surface2); overflow: hidden; margin-top: 10px; }
+  .bar > span { display: block; height: 100%; border-radius: 4px; }
+
+  /* stats */
+  .notice { background: rgba(48,209,88,.08); border: 1px solid rgba(48,209,88,.3); border-radius: 12px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.38; color: #fff; margin: 4px 16px 10px; }
+  .notice .ic { color: var(--green); margin-top: 1px; }
+  .stats-card { background: var(--surface); border-radius: 16px; padding: 16px; margin: 8px 16px; }
+  .card-title { font-size: 16px; font-weight: 700; margin: 0; }
+  .card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .ov-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .ov-tile { background: rgba(255,255,255,.04); border-radius: 12px; padding: 12px; min-width: 0; }
+  .ov-lab { font-size: 11px; color: var(--muted); }
+  .ov-val { font-size: 21px; font-weight: 800; letter-spacing: -.4px; line-height: 1.2; margin-top: 5px; white-space: nowrap; }
+  .ov-foot { font-size: 10.5px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chart-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .seg { display: inline-flex; background: rgba(255,255,255,.1); border-radius: 9px; padding: 2px; position: relative; flex: 0 0 auto; }
+  .seg-thumb { position: absolute; top: 2px; left: 2px; width: calc(50% - 2px); height: calc(100% - 4px); background: var(--blue); border-radius: 7px; transition: transform .2s ease; }
+  .seg button { position: relative; z-index: 1; background: none; border: 0; color: #fff; font-size: 11px; padding: 5px 9px; cursor: pointer; border-radius: 7px; min-width: 52px; }
+  .chart-wrap { position: relative; margin-top: 14px; }
+  .bars { display: flex; align-items: flex-end; height: 118px; gap: 0; }
+  .bar-col { flex: 1; height: 118px; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; background: none; border: 0; padding: 0 3px; cursor: pointer; min-width: 0; }
+  .bars.dense .bar-col { padding: 0 1px; }
+  .bar-val { height: 12px; font-size: 9px; color: var(--muted2); text-align: center; line-height: 12px; white-space: nowrap; }
+  .bar-fill { display: block; border-radius: 3px 3px 0 0; min-height: 3px; }
+  .axis { display: flex; margin-top: 5px; }
+  .axis span { flex: 1; text-align: center; font-size: 9.5px; color: var(--muted); overflow: hidden; white-space: nowrap; }
+  .day-tip { position: absolute; top: -4px; width: 164px; transform: translateX(-50%); background: #2c2c2e; border-radius: 10px; padding: 8px 10px; box-shadow: 0 10px 24px rgba(0,0,0,.5); z-index: 5; pointer-events: none; }
+  .tip-date { font-size: 10px; color: var(--muted2); }
+  .tip-total { font-size: 17px; font-weight: 700; margin-top: 1px; }
+  .tip-row { display: flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--muted3); margin-top: 3px; }
+  .tip-row i { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); display: inline-block; }
+  .chart-note { font-size: 10.5px; color: rgba(255,255,255,.28); line-height: 1.35; margin-top: 10px; }
+  .green-bars { display: flex; align-items: flex-end; height: 88px; gap: 4px; margin-top: 14px; }
+  .gb-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 3px; }
+  .gb-val { height: 12px; font-size: 9px; color: var(--muted2); text-align: center; line-height: 12px; white-space: nowrap; }
+  .gb-fill { background: var(--green); border-radius: 3px 3px 0 0; min-height: 3px; }
+  .g-axis { display: flex; gap: 4px; margin-top: 5px; }
+  .g-axis span { flex: 1; text-align: center; font-size: 8.5px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+  .grp-block { margin-top: 14px; }
+  .grp-head { display: flex; align-items: center; gap: 8px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
+  .grp-name { font-size: 13px; font-weight: 600; flex: 1; }
+  .grp-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 9px; }
+  .mini { background: rgba(255,255,255,.04); border-radius: 10px; padding: 8px 9px; }
+  .mini-lab { font-size: 9.5px; color: var(--muted); }
+  .mini-val { font-size: 13px; font-weight: 700; margin-top: 2px; }
+  .day-rows { margin-top: 12px; }
+  .day-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .day-when { width: 46px; flex: 0 0 auto; }
+  .day-wd { font-size: 12px; font-weight: 600; color: var(--muted3); }
+  .day-date { font-size: 10px; color: var(--muted); }
+  .day-track { flex: 1; height: 10px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; display: flex; }
+  .day-track span { display: block; height: 100%; background: var(--blue); }
+  .day-min { width: 46px; text-align: right; font-size: 12px; color: var(--muted3); flex: 0 0 auto; }
+  .legend { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--muted2); margin-top: 6px; }
+  .legend .dot { width: 7px; height: 7px; }
+
+  /* settings tiles */
+  .tile { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; background: none; border: 0; border-bottom: .5px solid var(--line); text-align: left; text-decoration: none; color: var(--text); cursor: pointer; font: inherit; }
+  .tile:last-child { border-bottom: 0; }
+  .tile:active { background: rgba(255,255,255,.04); }
+  div.tile:active { background: none; }
+  .tile-ic { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .tile-main { flex: 1; min-width: 0; display: block; }
+  .tile-title { display: block; font-size: 17px; font-weight: 500; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile-sub { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile-val { font-size: 17px; color: var(--muted3); white-space: nowrap; flex: 0 0 auto; }
+  .chev { color: rgba(255,255,255,.28); display: inline-flex; flex: 0 0 auto; }
+  .destructive .tile-title { color: var(--red); }
+  .switch { width: 51px; height: 31px; border-radius: 999px; background: #39393d; position: relative; transition: background .2s; flex: 0 0 auto; border: 0; padding: 0; cursor: pointer; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.3); transition: transform .2s; }
+  .switch.on { background: var(--green); }
+  .switch.on::after { transform: translateX(20px); }
+
+  /* nav */
+  .nav { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: calc(100% - 32px); max-width: 356px; height: 66px; padding: 6px; border-radius: 28px; background: rgba(28,28,30,.92); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); display: flex; z-index: 50; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 8px 24px rgba(0,0,0,.55); }
+  .nav-bubble { position: absolute; top: 6px; left: 6px; width: calc((100% - 12px) / 3); height: 54px; border-radius: 20px; background: var(--blue); box-shadow: 0 4px 14px rgba(10,132,255,.35); transition: transform .28s cubic-bezier(.215,.61,.355,1); pointer-events: none; }
+  .nav-item { flex: 1; position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: none; border: 0; color: rgba(255,255,255,.38); font-size: 11px; font-weight: 600; cursor: pointer; border-radius: 20px; padding: 0; }
+  .nav-item.active { color: #fff; }
+
+  /* subpages */
+  .subpage-host { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
+  .subpage { position: absolute; inset: 0; background: #000; display: flex; flex-direction: column; transform: translateX(100%); transition: transform .32s cubic-bezier(.32,.72,0,1); pointer-events: auto; will-change: transform; }
+  .subpage.in { transform: translateX(0); }
+  .navbar { flex: 0 0 auto; height: 52px; display: flex; align-items: center; justify-content: center; position: relative; background: rgba(15,15,15,.92); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); padding: 0 10px; }
+  .navbar .back { position: absolute; left: 6px; top: 0; bottom: 0; display: flex; align-items: center; gap: 1px; background: none; border: 0; color: #fff; font-size: 17px; padding: 0 6px; cursor: pointer; }
+  .navbar .title { font-size: 17px; font-weight: 600; max-width: 55%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub-body { flex: 1; overflow-y: auto; overflow-x: hidden; padding-bottom: 38px; scrollbar-width: none; }
+  .sub-body::-webkit-scrollbar { display: none; }
+  .sub-pad { padding: 0 16px; }
+  .sub-title-row { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 2px; }
+  .sub-title-row h2 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; margin: 0; }
+
+  /* usage card */
+  .usage-card { margin: 12px 16px 4px; padding: 16px; border-radius: 14px; background: var(--surface); border: 1px solid rgba(255,59,48,.15); }
+  .usage-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .used-big { font-size: 24px; font-weight: 800; letter-spacing: -.5px; line-height: 1.15; }
+  .used-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .state-big { font-size: 15px; font-weight: 700; white-space: nowrap; text-shadow: 0 0 8px rgba(255,59,48,.4); }
+  .usage-card .bar { height: 5px; margin-top: 14px; }
+
+  /* sheets / dialogs */
+  .overlay-host { position: absolute; inset: 0; z-index: 80; pointer-events: none; }
+  .overlay-host > * { pointer-events: auto; }
+  .sheet-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; animation: fade .2s ease; }
+  .sheet { width: 100%; max-height: 88%; background: #1c1c1e; border-radius: 20px 20px 0 0; padding-bottom: 16px; animation: sheet-up .3s cubic-bezier(.32,.72,0,1); display: flex; flex-direction: column; overflow: hidden; }
+  .sheet-backdrop.closing { opacity: 0; transition: opacity .2s; }
+  .sheet-backdrop.closing .sheet { transform: translateY(100%); transition: transform .22s cubic-bezier(.4,0,1,1); }
+  @keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 6px; flex: 0 0 auto; }
+  .sheet-btn { background: none; border: 0; font-size: 16px; padding: 4px 2px; cursor: pointer; }
+  .sheet-cancel, .sheet-cancel button { color: var(--muted2); }
+  .sheet-save { color: var(--blue); font-weight: 600; }
+  .sheet-title { font-size: 16px; font-weight: 700; }
+  .sheet-hint { text-align: center; font-size: 13px; color: var(--muted2); padding: 2px 0 0; }
+  .sheet-msg { font-size: 13px; color: var(--muted2); line-height: 1.4; padding: 8px 20px 10px; }
+  .sheet-pad { padding: 10px 16px 0; }
+  .wheels { position: relative; display: flex; justify-content: center; gap: 6px; height: 200px; margin-top: 6px; overflow: hidden; flex: 0 0 auto; }
+  .wheels::before { content: ""; position: absolute; left: 16px; right: 16px; top: 80px; height: 40px; border-top: 1px solid rgba(255,255,255,.12); border-bottom: 1px solid rgba(255,255,255,.12); pointer-events: none; z-index: 2; }
+  .wheel-col { height: 200px; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; padding: 80px 0; flex: 0 0 88px; text-align: center; -webkit-overflow-scrolling: touch; }
+  .wheel-col::-webkit-scrollbar { display: none; }
+  .wheel-item { height: 40px; line-height: 40px; scroll-snap-align: center; color: rgba(255,255,255,.35); font-size: 20px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+  .wheel-item.sel { color: #fff; font-size: 22px; }
+  .wheel-labels { display: flex; justify-content: center; gap: 6px; font-size: 11px; color: var(--muted); padding-bottom: 6px; }
+  .wheel-labels span { width: 88px; text-align: center; }
+  .action-list { display: flex; flex-direction: column; padding: 0 12px; overflow-y: auto; }
+  .action-row { background: none; border: 0; color: var(--blue); font-size: 17px; padding: 12px 10px; text-align: center; cursor: pointer; border-radius: 10px; }
+  .action-row:active { background: rgba(255,255,255,.06); }
+  .action-row.checked { font-weight: 600; }
+
+  .modal-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; padding: 24px; animation: fade .18s ease; }
+  .modal-backdrop.closing { opacity: 0; transition: opacity .16s; }
+  .alert { width: 280px; max-width: 100%; background: rgba(44,44,46,.97); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: 14px; overflow: hidden; text-align: center; animation: pop .2s cubic-bezier(.2,.8,.3,1.1); }
+  @keyframes pop { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .alert-title { font-size: 17px; font-weight: 600; padding: 18px 16px 0; }
+  .alert-body { font-size: 13px; color: rgba(255,255,255,.8); line-height: 1.35; padding: 6px 16px 16px; }
+  .alert-actions { display: flex; border-top: 1px solid rgba(255,255,255,.12); }
+  .alert-btn { flex: 1; background: none; border: 0; border-left: 1px solid rgba(255,255,255,.12); color: var(--blue); font-size: 17px; padding: 12px 6px; cursor: pointer; }
+  .alert-btn:first-child { border-left: 0; }
+  .alert-btn.destructive { color: var(--red); font-weight: 600; }
+  .alert-btn:active { background: rgba(255,255,255,.06); }
+  .dlg-input { width: 100%; margin-top: 10px; background: rgba(255,255,255,.08); border: 0; border-radius: 8px; padding: 9px 10px; color: #fff; font: inherit; font-size: 14px; outline: none; }
+  .dlg-input::placeholder { color: rgba(255,255,255,.4); }
+
+  /* buttons */
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; border: 0; border-radius: 12px; padding: 14px 16px; font-size: 16px; font-weight: 700; cursor: pointer; transition: transform .1s ease, filter .15s ease; }
+  .btn:active { transform: scale(.985); }
+  .btn-primary { background: var(--blue); color: #fff; }
+  .btn-secondary { background: var(--surface2); color: #fff; }
+  .btn-text { background: none; color: var(--muted); font-weight: 400; font-size: 15px; padding: 12px; }
+  .w-full { width: 100%; }
+
+  /* lock / challenge */
+  .lock { position: absolute; inset: 0; background: #000; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; overflow-y: auto; animation: fade .2s ease; }
+  .lock-inner { width: 100%; max-width: 320px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .lock-icon { width: 66px; height: 66px; border-radius: 50%; background: rgba(255,59,48,.12); color: var(--red); display: flex; align-items: center; justify-content: center; }
+  .lock-title { font-size: 22px; font-weight: 800; margin: 16px 0 0; }
+  .lock-sub { font-size: 15px; color: var(--muted3); margin: 8px 0 0; }
+  .count-big { font-size: 64px; font-weight: 800; color: var(--blue); margin-top: 22px; line-height: 1.1; }
+  .count-note { font-size: 15px; color: var(--muted2); line-height: 1.4; margin-top: 10px; white-space: pre-line; }
+  .lock-actions { width: 100%; margin-top: 22px; display: flex; flex-direction: column; gap: 10px; }
+  .lock-per { font-size: 13px; color: var(--muted); margin: 20px 0 0; }
+  .target-box { width: 100%; background: var(--surface2); border-radius: 8px; padding: 10px; font-size: 11px; color: rgba(255,255,255,.6); line-height: 1.5; text-align: left; }
+  .type-area { width: 100%; margin-top: 10px; background: var(--surface); border: 1px solid #3a3a3c; border-radius: 8px; padding: 10px; color: #fff; font: inherit; font-size: 13px; line-height: 1.45; resize: none; outline: none; }
+  .type-area::placeholder { color: rgba(255,255,255,.3); }
+  .type-meta { width: 100%; display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+  .word-count { font-size: 13px; font-weight: 700; }
+  .link-btn { background: none; border: 0; color: var(--muted); font-size: 13px; cursor: pointer; padding: 4px; }
+  .btn-disabled { background: var(--surface2) !important; color: rgba(255,255,255,.4) !important; cursor: default; }
+  .wait-alert { width: 100%; max-width: 280px; background: rgba(44,44,46,.97); border-radius: 14px; padding: 18px 16px 14px; text-align: center; animation: pop .2s ease; }
+  .wait-heart { width: 72px; height: 72px; border-radius: 50%; background: rgba(255,94,91,.12); color: var(--pink); display: flex; align-items: center; justify-content: center; margin: 12px auto 0; }
+  .wait-title { font-size: 17px; font-weight: 700; margin-top: 8px; }
+  .wait-text { font-size: 13px; color: var(--muted2); line-height: 1.4; margin-top: 4px; }
+  .wait-left { font-size: 13px; color: var(--muted2); margin-top: 16px; }
+  .wait-bar { height: 4px; background: rgba(255,255,255,.12); border-radius: 4px; overflow: hidden; margin: 8px auto 0; width: 200px; max-width: 100%; }
+  .wait-bar span { display: block; height: 100%; background: var(--blue); border-radius: 4px; transition: width .3s linear; }
+  .wait-donate { background: none; border: 0; color: var(--blue); font-size: 16px; font-weight: 700; cursor: pointer; padding: 6px; margin-top: 8px; }
+
+  /* donate / about */
+  .donate-page { padding: 34px 24px 20px; text-align: center; }
+  .donate-circle { width: 86px; height: 86px; border-radius: 50%; background: rgba(255,94,91,.12); color: var(--pink); display: flex; align-items: center; justify-content: center; margin: 10px auto 0; }
+  .donate-page h2 { margin: 18px 0 8px; font-size: 24px; font-weight: 800; }
+  .donate-page p { color: var(--muted2); font-size: 14px; line-height: 1.5; margin: 0 0 22px; }
+
+  .toast { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); background: rgba(44,44,46,.97); color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 13px; z-index: 95; box-shadow: 0 8px 24px rgba(0,0,0,.5); animation: fade .2s ease; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></g></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><g fill="currentColor"><rect x="4" y="12" width="4" height="8" rx="1"/><rect x="10" y="6" width="4" height="14" rx="1"/><rect x="16" y="9" width="4" height="11" rx="1"/></g></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3.2 2.8 11h2.7v8.3a1.2 1.2 0 0 0 1.2 1.2h3.5v-5.8h3.6v5.8h3.5a1.2 1.2 0 0 0 1.2-1.2V11h2.7z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.88 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.1 1.7 1.7 0 0 0-.34-1.88l-.06-.06A2 2 0 1 1 7.07 4.6l.06.06a1.7 1.7 0 0 0 1.88.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.88V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></g></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-chev-left" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><g fill="currentColor"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path fill="none" stroke="currentColor" stroke-width="2" d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></g></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></g></symbol>
+  <symbol id="i-groups" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="3"/><path d="M7 6h10M9.5 3h5"/></g></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></g></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 11V4.5a1.5 1.5 0 0 1 3 0V11"/><path d="M14 11V6a1.5 1.5 0 0 1 3 0v7"/><path d="M17 11V9a1.5 1.5 0 0 1 3 0v6a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-5-2.7L4 15a1.6 1.6 0 0 1 2.5-2l1.5 2"/></g></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="currentColor"/><path d="M10 9.2v5.6l4.5-2.8z" fill="#1c1c1e"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path fill="currentColor" d="M20.3 14.2A8.4 8.4 0 0 1 9.8 3.7a8.6 8.6 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9A5.4 5.4 0 0 1 12 5.7 5.4 5.4 0 0 1 21.6 12c-2.1 4.4-9.6 9-9.6 9z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor"/><path d="M12 10.5v6M12 7.2v.2" stroke="#1c1c1e" stroke-width="2.2" stroke-linecap="round" fill="none"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.8h6V7M6.5 7l.8 12.2a1.8 1.8 0 0 0 1.8 1.8h5.8a1.8 1.8 0 0 0 1.8-1.8L18.5 7M10 11v6M14 11v6"/></g></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><g fill="currentColor"><path d="M12 3a6 6 0 0 0-6 6c0 4-1.6 5.6-2.3 6.4a1 1 0 0 0 .75 1.6h15.1a1 1 0 0 0 .75-1.6C19.6 14.6 18 13 18 9a6 6 0 0 0-6-6z"/><path d="M10 19a2 2 0 0 0 4 0"/></g></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3 4.5 6v6c0 4.4 3.2 7.6 7.5 9 4.3-1.4 7.5-4.6 7.5-9V6z"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></g></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 20h4l11-11a2.8 2.8 0 0 0-4-4L4 16zM14 6l4 4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></g></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 8 8 5.5L20 8"/></g></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M5 8h14l1 11.5a1.5 1.5 0 0 1-1.5 1.6h-13A1.5 1.5 0 0 1 4 19.5z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></g></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0z"/></g></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></g></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><rect x="8.5" y="8" width="2.5" height="8" rx="1" fill="#1c1c1e"/><rect x="13" y="8" width="2.5" height="8" rx="1" fill="#1c1c1e"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m6-7-7 7 7 7"/></symbol>
+</svg>
+
+<div class="phone">
+  <div class="app" id="app">
+    <div class="pages" id="pages">
+      <section class="page" id="page-stats" aria-label="Statistics"></section>
+      <section class="page" id="page-home" aria-label="Dashboard"></section>
+      <section class="page" id="page-settings" aria-label="Settings"></section>
+    </div>
+    <nav class="nav" aria-label="Primary">
+      <div class="nav-bubble" id="navBubble"></div>
+      <button type="button" class="nav-item" data-tab="0" onclick="setTab(0)"><svg class="ic" style="width:20px;height:20px"><use href="#i-chart"/></svg><span>Statistics</span></button>
+      <button type="button" class="nav-item" data-tab="1" onclick="setTab(1)"><svg class="ic" style="width:20px;height:20px"><use href="#i-home"/></svg><span>Home</span></button>
+      <button type="button" class="nav-item" data-tab="2" onclick="setTab(2)"><svg class="ic" style="width:20px;height:20px"><use href="#i-gear"/></svg><span>Settings</span></button>
+    </nav>
+    <div class="subpage-host" id="subpageHost"></div>
+    <div class="overlay-host" id="overlayHost"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ── mock data ─────────────────────────────────────────────────────────────
+  const state = {
+    tab: 1,
+    groups: [
+      { name: 'Doomscroll', apps: 1, limitMin: 30, usedMin: 32, bonusSec: 0,
+        openGate: true, breakOn: true, breakMin: 5,
+        alertMin: [], alertPct: [75, 50, 25, 10] }
+    ],
+    blockers: [
+      { name: 'YouTube Shorts', on: true },
+      { name: 'Instagram Reels', on: true },
+      { name: 'Snapchat Spotlight', on: true },
+      { name: 'Snapchat Stories', on: true },
+      { name: 'Facebook Reels', on: true },
+      { name: 'TikTok For You', on: false },
+      { name: 'Reddit Popular', on: false }
+    ],
+    bonusSec: 180,
+    waitSec: 60,
+    resetHour: 14,
+    settingsLock: true,
+    statsRange: 7,
+    statsSel: null
+  };
+
+  const TARGET_MESSAGE = 'I am aware that my screen time limit has been reached. I am choosing to continue using this app consciously and intentionally. I type this message to prove I am making a deliberate decision rather than mindlessly scrolling. Time is truly valuable and I must use it wisely every day.';
+
+  // ── helpers ───────────────────────────────────────────────────────────────
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const fmtMin = (m) => { if (m < 60) return m + 'm'; const h = Math.floor(m / 60), r = m % 60; return r === 0 ? h + 'h' : h + 'h ' + r + 'm'; };
+  const fmtSec = (s) => { if (s < 60) return s + 's'; const m = Math.floor(s / 60), r = s % 60; return r === 0 ? m + 'm' : m + 'm ' + r + 's'; };
+  const compactMin = (m) => { if (m < 60) return m + 'm'; const h = Math.floor(m / 60), r = m % 60; return r ? h + 'h ' + r + 'm' : h + 'h'; };
+  const ic = (name, size = 20, color) => '<svg class="ic" style="width:' + size + 'px;height:' + size + 'px;' + (color ? 'color:' + color : '') + '" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+  const shortDate = (d) => d.getDate() + ' ' + d.toLocaleString('en', { month: 'short' });
+  const weekday = (d) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];
+  const todayMin = () => state.groups.reduce((a, g) => a + g.usedMin, 0);
+  const bonusMin = (g) => Math.floor(g.bonusSec / 60);
+  const effectiveLimit = (g) => g.limitMin + bonusMin(g);
+  const isExhausted = (g) => { const eff = effectiveLimit(g); return eff === 0 || g.usedMin >= eff; };
+  const remainingMin = (g) => { const eff = effectiveLimit(g); return eff === 0 ? 0 : Math.max(0, eff - g.usedMin); };
+  const accentFor = (g) => { if (isExhausted(g)) return 'var(--red)'; const eff = effectiveLimit(g); const p = eff === 0 ? 1 : g.usedMin / eff; return p > 0.75 ? 'var(--yellow)' : 'var(--blue)'; };
+  const accentHex = (g) => { if (isExhausted(g)) return '#ff3b30'; const eff = effectiveLimit(g); const p = eff === 0 ? 1 : g.usedMin / eff; return p > 0.75 ? '#ffd60a' : '#0a84ff'; };
+  const alertSummary = (g) => {
+    const parts = [];
+    if (g.alertMin.length) parts.push([...g.alertMin].sort((a, b) => a - b).map((m) => m + 'm').join(' '));
+    if (g.alertPct.length) parts.push([...g.alertPct].sort((a, b) => b - a).map((p) => p + '%').join(' '));
+    return parts.length ? parts.join(' · ') : 'Off';
+  };
+  const activeBlockers = () => state.blockers.filter((b) => b.on).length;
+
+  function renderPage(id, html) {
+    const el = $(id);
+    if (!el) return;
+    const top = el.scrollTop;
+    el.innerHTML = html;
+    el.scrollTop = top;
+  }
+  function spin(btn) {
+    const svg = btn.querySelector('svg');
+    if (!svg) return;
+    svg.classList.remove('spin');
+    void svg.getBoundingClientRect();
+    svg.classList.add('spin');
+  }
+
+  // ── tab navigation ────────────────────────────────────────────────────────
+  function applyTab(animate) {
+    const pages = $('pages');
+    if (!animate) pages.style.transition = 'none';
+    pages.style.transform = 'translateX(' + (-state.tab * 33.3333) + '%)';
+    if (!animate) requestAnimationFrame(() => { pages.style.transition = ''; });
+    const bubble = $('navBubble');
+    bubble.style.transform = 'translateX(' + (state.tab * 100) + '%)';
+    document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', +b.dataset.tab === state.tab));
+  }
+  window.setTab = function (i) {
+    if (i === state.tab) { renderAll(); return; }
+    state.tab = i;
+    applyTab(true);
+  };
+
+  // ── home ──────────────────────────────────────────────────────────────────
+  function ringHtml(color, rgb, fraction, sub) {
+    const C = 2 * Math.PI * 92;
+    const off = C * (1 - Math.max(0, Math.min(1, fraction)));
+    return '<div class="ring" style="box-shadow:0 0 40px 10px rgba(' + rgb + ',.18)">' +
+      '<svg viewBox="0 0 204 204" aria-hidden="true">' +
+      '<circle cx="102" cy="102" r="92" fill="none" stroke="#2c2c2e" stroke-width="12"/>' +
+      '<circle class="ring-prog" cx="102" cy="102" r="92" fill="none" stroke="' + color + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + C.toFixed(2) + '" stroke-dashoffset="' + off.toFixed(2) + '" transform="rotate(-90 102 102)"/>' +
+      '</svg>' +
+      '<div class="ring-center">' +
+      '<div class="ring-big">' + fmtMin(todayMin()) + '</div>' +
+      '<div class="ring-label">Today\'s Screentime</div>' +
+      '<div class="ring-sub" style="color:' + color + '">' + sub + '</div>' +
+      '</div></div>';
+  }
+
+  function homeHtml() {
+    const today = todayMin();
+    const totalLimit = state.groups.reduce((a, g) => a + g.limitMin, 0);
+    const weeklyAvg = 39;
+    const over = today > weeklyAvg;
+    const ringColor = over ? '#ff3b30' : '#30d158';
+    const ringRgb = over ? '255,59,48' : '48,209,88';
+    const frac = totalLimit > 0 ? Math.min(1, today / totalLimit) : 0;
+    const diff = Math.abs(today - weeklyAvg);
+    const ringSub = over ? diff + 'm over weekly avg' : diff + 'm under weekly avg';
+    const exhausted = state.groups.filter(isExhausted).length;
+    const active = state.groups.length - exhausted;
+
+    const tiles = state.groups.map((g, i) => {
+      const ex = isExhausted(g);
+      const accent = accentHex(g);
+      const eff = effectiveLimit(g);
+      const progress = eff === 0 ? 1 : Math.min(1, g.usedMin / eff);
+      const bm = bonusMin(g);
+      return '<div class="group-tile" role="button" tabindex="0" onclick="openLock(' + i + ')" onkeydown="if(event.key===\'Enter\')openLock(' + i + ')">' +
+        '<div class="group-top">' +
+        '<div class="group-icon" style="background:rgba(' + hexRgb(accent) + ',.15);color:' + accent + '">' + ic(ex ? 'lock' : 'timer', 18) + '</div>' +
+        '<div class="group-main"><div class="group-name"' + (ex ? ' style="color:rgba(255,255,255,.38);text-decoration:line-through"' : '') + '>' + esc(g.name) + '</div>' +
+        '<div class="group-sub">' + g.apps + ' apps  •  ' + fmtMin(g.limitMin) + ' limit' + (bm > 0 ? '  +' + fmtMin(bm) + ' bonus' : '') + '</div></div>' +
+        '<div class="group-right"><div class="group-state" style="color:' + accent + ';text-shadow:0 0 8px rgba(' + hexRgb(accent) + ',.4)">' + (ex ? 'DONE' : fmtMin(remainingMin(g))) + '</div>' +
+        '<div class="group-hint">' +
+        (bm > 0 ? '<button type="button" class="bonus-chip" onclick="event.stopPropagation();removeBonus(' + i + ')">−bonus</button>' : '') +
+        '<span>' + (ex ? 'Tap for +time' : 'left') + '</span></div></div>' +
+        '</div>' +
+        '<div class="bar"><span style="width:' + (progress * 100).toFixed(1) + '%;background:' + accent + '"></span></div>' +
+        '</div>';
+    }).join('');
+
+    return '<div class="large-head"><h1>Dashboard</h1><button type="button" class="icon-btn" aria-label="Refresh" onclick="spin(this)">' + ic('refresh', 20) + '</button></div>' +
+      '<div class="ring-wrap">' + ringHtml(ringColor, ringRgb, frac, ringSub) + '</div>' +
+      '<div class="pad stat-row">' +
+      statCard('groups', '1', state.groups.length, 'Groups', '#0a84ff') +
+      statCard('lock', '2', exhausted, 'Exhausted', '#ff3b30') +
+      statCard('check', '3', active, 'Active', '#30d158') +
+      '</div>' +
+      '<div class="pad"><div class="sec-head">APP LIMITS</div></div>' +
+      '<div class="pad"><div class="card">' + (tiles || '<div style="padding:20px;text-align:center;color:rgba(255,255,255,.38);font-size:14px">No groups yet. Add one in Settings.</div>') + '</div></div>';
+  }
+  function statCard(icon, n, val, label, color) {
+    return '<div class="stat-card" style="border-color:rgba(' + hexRgb(color) + ',.15)">' +
+      '<div style="color:' + color + '">' + ic(icon, 20) + '</div>' +
+      '<div class="stat-val">' + val + '</div><div class="stat-lab">' + label + '</div></div>';
+  }
+  function hexRgb(hex) {
+    const map = { '#ff3b30': '255,59,48', '#30d158': '48,209,88', '#0a84ff': '10,132,255', '#ffd60a': '255,214,10', '#ff9f0a': '255,159,10', '#ff5e5b': '255,94,91' };
+    return map[hex] || '10,132,255';
+  }
+
+  // ── statistics ────────────────────────────────────────────────────────────
+  function daySeries(n) {
+    const base = [38, 42, 31, 50, 44, 36, 33, 47, 40, 35, 45, 39, 29, 41, 37, 48, 34, 43, 36, 40, 32, 46, 38, 42, 42, 30, 48, 36, 36, 32];
+    const vals = n === 7 ? [42, 42, 30, 48, 36, 36, todayMin()] : base.slice(0, 29).concat([todayMin()]);
+    const out = [];
+    const now = new Date();
+    for (let i = n - 1; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      out.push({ d, total: vals[n - 1 - i] });
+    }
+    return out;
+  }
+
+  function statsHtml() {
+    const range = state.statsRange;
+    const days = daySeries(range);
+    const maxVal = Math.max.apply(null, days.map((x) => x.total).concat([1]));
+
+    const bars = days.map((day, i) => {
+      const h = Math.max(3, day.total / maxVal * 86);
+      const sel = state.statsSel === i;
+      const col = sel ? '#64d2ff' : day.total === 0 ? 'rgba(255,255,255,.12)' : '#0a84ff';
+      return '<button type="button" class="bar-col" onclick="selectDay(' + i + ')" aria-label="' + shortDate(day.d) + ', ' + fmtMin(day.total) + '">' +
+        '<span class="bar-val">' + (range === 7 ? compactMin(day.total) : '') + '</span>' +
+        '<span class="bar-fill" style="height:' + h.toFixed(1) + 'px;background:' + col + '"></span></button>';
+    }).join('');
+
+    const axis = days.map((day, i) => {
+      let lab = '';
+      if (range === 7) lab = weekday(day.d);
+      else if (i % 7 === 0 || i === days.length - 1) lab = shortDate(day.d);
+      return '<span>' + lab + '</span>';
+    }).join('');
+
+    let tip = '';
+    if (state.statsSel != null && days[state.statsSel]) {
+      const day = days[state.statsSel];
+      const pct = ((state.statsSel + 0.5) / days.length * 100).toFixed(2);
+      tip = '<div class="day-tip" style="left:clamp(84px,' + pct + '%,calc(100% - 84px))">' +
+        '<div class="tip-date">' + weekday(day.d) + ', ' + shortDate(day.d) + '</div>' +
+        '<div class="tip-total">' + fmtMin(day.total) + '</div>' +
+        '<div class="tip-row"><i></i>Doomscroll&nbsp;&nbsp;' + fmtMin(day.total) + '</div></div>';
+    }
+
+    const weekVals = [44, 51, 47, 58, 43, 49, 44, 38];
+    const weekMax = Math.max.apply(null, weekVals);
+    const weekBars = weekVals.map((v, i) => {
+      const d = new Date(); d.setDate(d.getDate() - (7 - i) * 7);
+      return '<div class="gb-col"><div class="gb-val">' + fmtMin(v) + '</div>' +
+        '<div class="gb-fill" style="height:' + Math.max(3, v / weekMax * 62).toFixed(1) + 'px"></div></div>';
+    }).join('');
+    const weekAxis = weekVals.map((v, i) => {
+      const d = new Date(); d.setDate(d.getDate() - (7 - i) * 7);
+      return '<span>' + shortDate(d) + '</span>';
+    }).join('');
+
+    const last7 = daySeries(7);
+    const dayRows = last7.slice().reverse().map((day) =>
+      '<div class="day-row">' +
+      '<div class="day-when"><div class="day-wd">' + weekday(day.d) + '</div><div class="day-date">' + shortDate(day.d) + '</div></div>' +
+      '<div class="day-track"><span style="width:' + (day.total === 0 ? 0 : 100) + '%"></span></div>' +
+      '<div class="day-min">' + fmtMin(day.total) + '</div></div>'
+    ).join('');
+
+    const groupsBlock = state.groups.map((g, i) => {
+      const color = ['#0a84ff', '#30d158', '#ff9f0a', '#ff375f', '#bf5af2'][i % 5];
+      return '<div class="grp-block"><div class="grp-head"><i class="dot" style="background:' + color + '"></i><span class="grp-name">' + esc(g.name) + '</span>' +
+        '<span style="font-size:11px;color:rgba(255,255,255,.38)">' + g.apps + ' apps</span></div>' +
+        '<div class="grp-mini">' +
+        '<div class="mini"><div class="mini-lab">Today</div><div class="mini-val">' + fmtMin(g.usedMin) + '</div></div>' +
+        '<div class="mini"><div class="mini-lab">7-day avg</div><div class="mini-val">38m</div></div>' +
+        '<div class="mini"><div class="mini-lab">Limit</div><div class="mini-val">' + fmtMin(effectiveLimit(g)) + '</div></div>' +
+        '</div></div>';
+    }).join('');
+
+    return '<div class="large-head"><h1>Statistics</h1><button type="button" class="icon-btn" aria-label="Refresh" onclick="spin(this)">' + ic('refresh', 20) + '</button></div>' +
+      '<div class="notice">' + ic('shield', 18) + '<div>These statistics are stored locally on this device and are never uploaded anywhere.</div></div>' +
+
+      '<div class="stats-card">' +
+      '<div class="card-title">Overview</div>' +
+      '<div class="ov-grid">' +
+      ovTile('Today', fmtMin(todayMin()), 'Doomscroll') +
+      ovTile('7-day average', '38m', '−15% vs last week', '#30d158') +
+      ovTile('30-day average', '1h 3m', 'per recorded day') +
+      ovTile('Peak time', '14:00–16:00', 'busiest 2-hour window') +
+      ovTile('Worst day', '5h 1m', '1 Dec') +
+      ovTile('All time', '54h 13m', '63 days tracked') +
+      '</div></div>' +
+
+      '<div class="stats-card">' +
+      '<div class="chart-head"><div class="card-title">Daily screen time</div>' +
+      '<div class="seg" role="group" aria-label="Range"><div class="seg-thumb" style="transform:translateX(' + (range === 7 ? 0 : 100) + '%)"></div>' +
+      '<button type="button" onclick="setRange(7)">7 days</button><button type="button" onclick="setRange(30)">30 days</button></div></div>' +
+      '<div class="chart-wrap">' + tip + '<div class="bars' + (range === 30 ? ' dense' : '') + '">' + bars + '</div><div class="axis">' + axis + '</div></div>' +
+      '<div class="chart-note">Today is the right-most bar. Tap a bar for that day. Days with no record are drawn as a faint line, not a zero.</div>' +
+      '</div>' +
+
+      '<div class="stats-card">' +
+      '<div class="card-title">Weekly average</div><div class="card-sub">Average screen time per day, last eight weeks</div>' +
+      '<div class="green-bars">' + weekBars + '</div><div class="g-axis">' + weekAxis + '</div>' +
+      '<div class="chart-note">The last bar is this week so far. A week with no recorded days is left blank rather than averaged to zero.</div>' +
+      '</div>' +
+
+      '<div class="stats-card">' +
+      '<div class="card-title">By group</div><div class="card-sub">Today, the averages and the last seven days, per group</div>' +
+      groupsBlock + '</div>' +
+
+      '<div class="stats-card">' +
+      '<div class="card-title">Day by day</div><div class="card-sub">The last seven days, split by group</div>' +
+      '<div class="day-rows">' + dayRows + '</div>' +
+      '<div class="legend"><i class="dot" style="background:#0a84ff"></i>Doomscroll</div>' +
+      '</div>';
+  }
+  function ovTile(label, value, foot, color) {
+    return '<div class="ov-tile"><div class="ov-lab">' + label + '</div><div class="ov-val">' + value + '</div>' +
+      '<div class="ov-foot"' + (color ? ' style="color:' + color + '"' : '') + '>' + foot + '</div></div>';
+  }
+  window.setRange = function (r) {
+    state.statsRange = r; state.statsSel = null;
+    renderPage('page-stats', statsHtml());
+  };
+  window.selectDay = function (i) {
+    state.statsSel = state.statsSel === i ? null : i;
+    renderPage('page-stats', statsHtml());
+  };
+
+  // ── settings index ────────────────────────────────────────────────────────
+  function tile(icon, color, title, sub, val, action, opts) {
+    opts = opts || {};
+    const chev = opts.chevron !== false;
+    return '<button type="button" class="tile' + (opts.cls ? ' ' + opts.cls : '') + '"' + (action ? ' onclick="' + action + '"' : '') + '>' +
+      '<span class="tile-ic" style="color:' + color + '">' + ic(icon, 22) + '</span>' +
+      '<span class="tile-main"><span class="tile-title">' + title + '</span>' + (sub ? '<span class="tile-sub">' + sub + '</span>' : '') + '</span>' +
+      (val ? '<span class="tile-val">' + val + '</span>' : '') +
+      (chev ? '<span class="chev">' + ic('chev', 18) + '</span>' : '') +
+      '</button>';
+  }
+  function switchTile(icon, color, title, sub, subColor, on, action) {
+    return '<div class="tile">' +
+      '<span class="tile-ic" style="color:' + color + '">' + ic(icon, 22) + '</span>' +
+      '<span class="tile-main"><span class="tile-title">' + title + '</span>' +
+      (sub ? '<span class="tile-sub"' + (subColor ? ' style="color:' + subColor + '"' : '') + '>' + sub + '</span>' : '') + '</span>' +
+      '<button type="button" class="switch' + (on ? ' on' : '') + '" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="' + title + '" onclick="' + action + '"></button>' +
+      '</div>';
+  }
+  function secCard(header, body, footer) {
+    return '<div class="sec-head">' + header + '</div><div class="card">' + body + '</div>' + (footer ? '<div class="sec-foot">' + footer + '</div>' : '');
+  }
+
+  function settingsHtml() {
+    const groupRows = state.groups.map((g, i) =>
+      tile('groups', '#0a84ff', esc(g.name), g.apps + ' apps', fmtMin(g.limitMin), 'openGroup(' + i + ')')
+    ).join('') +
+      tile('plus', '#0a84ff', 'Add Group', 'A new group only arms a limit, so it needs no challenge', '', 'addGroupDialog()');
+
+    const donateSub = 'Ko-fi';
+    return '<div class="large-head"><h1>Settings</h1></div>' +
+      '<div class="pad">' +
+      secCard('APP GROUPS', groupRows, 'Each group has its own daily limit, guards and alerts, set on its own page.') +
+      secCard('BLOCKING', tile('hand', '#ff3b30', 'In-App Tab Blockers', 'Short-form tabs inside apps you keep using', activeBlockers() + ' on', 'openBlockers()')) +
+      secCard('REWARDS', tile('play', '#ff9f0a', 'Rewards', fmtSec(state.bonusSec) + ' per wait · ' + fmtSec(state.waitSec) + ' wait', '', 'openRewards()')) +
+      secCard('GENERAL',
+        tile('moon', '#0a84ff', 'Daily Reset', 'Limits reset at this hour, in even hours only — Android reports usage in even-hour buckets', pad2(state.resetHour) + ':00', 'openResetSheet()') +
+        switchTile('lock', '#30d158', 'Settings Lock',
+          state.settingsLock ? 'Loosening a setting takes a wait or a typing challenge' : 'Changes apply instantly',
+          state.settingsLock ? '#30d158' : '', state.settingsLock, 'toggleSettingsLock()')) +
+      secCard('ABOUT & SUPPORT',
+        tile('heart', '#ff5e5b', 'Donate', donateSub, '', "openDonate()") +
+        tile('link', '#0a84ff', 'Contribute', 'Code and issues on GitHub', '', "openLink('https://github.com/WhatTFF/Unplug')") +
+        tile('info', 'rgba(255,255,255,.38)', 'About', 'Privacy, source, contact, version, developer', '3.0.0', 'openAbout()'),
+        'Unplug is free, has no ads and no accounts. Built by one 17-year-old developer.') +
+      '</div>';
+  }
+
+  // ── subpages ──────────────────────────────────────────────────────────────
+  let currentSub = null;
+
+  function groupBody(gi) {
+    const g = state.groups[gi];
+    if (!g) return '<div style="padding:20px">Group not found.</div>';
+    const ex = isExhausted(g);
+    const accent = accentHex(g);
+    const eff = effectiveLimit(g);
+    const progress = eff === 0 ? 1 : Math.min(1, g.usedMin / eff);
+    const bm = bonusMin(g);
+    const header = '<div class="usage-card" style="border-color:rgba(' + hexRgb(accent) + ',.15)">' +
+      '<div class="usage-row"><div><div class="used-big">' + fmtMin(g.usedMin) + ' used</div>' +
+      '<div class="used-sub">' + (eff === 0 ? 'Blocked — always at the limit' : 'of ' + fmtMin(eff) + ' daily limit' + (bm > 0 ? ' · incl. ' + fmtMin(bm) + ' bonus' : '')) + '</div></div>' +
+      '<div class="state-big" style="color:' + accent + ';text-shadow:0 0 8px rgba(' + hexRgb(accent) + ',.4)">' + (ex ? 'DONE' : fmtMin(remainingMin(g)) + ' left') + '</div></div>' +
+      '<div class="bar"><span style="width:' + (progress * 100).toFixed(1) + '%;background:' + accent + '"></span></div></div>';
+
+    return header +
+      '<div class="sub-pad">' +
+      secCard('LIMIT',
+        tile('timer', '#0a84ff', 'Daily Time Limit', '', fmtMin(g.limitMin), 'openLimitSheet(' + gi + ')') +
+        tile('grid', '#0a84ff', 'Apps in Group', 'Adding apps gives the group more to spend time in', String(g.apps), 'openAppsNotice()')) +
+      secCard('GUARDS',
+        switchTile('shield', '#0a84ff', 'Open Gate', g.openGate ? 'Asks before every launch' : 'Apps open directly', g.openGate ? '#30d158' : '', g.openGate, 'toggleOpenGate(' + gi + ')') +
+        tile('pause', '#0a84ff', 'Break Reminder', 'Ask after continuous use', g.breakOn ? 'On · ' + fmtMin(g.breakMin) : 'Off', 'openBreakSheet(' + gi + ')') +
+        tile('bell', '#0a84ff', 'Time Alerts', 'A warning before the limit runs out', alertSummary(g), 'openAlertsSheet(' + gi + ')'),
+        'Switching a guard on is free. Turning it off takes the wait or the typing challenge — the direction that removes friction is always the one that asks.') +
+      (g.bonusSec > 0 ?
+        secCard('BONUS', tile('clock', '#0a84ff', 'Bonus Time', 'Added on top of the daily limit', '+' + fmtSec(g.bonusSec), 'removeBonus(' + gi + ')'),
+          'Bonus time is added on top of the daily limit and is spent as the group is used.') : '') +
+      secCard('DANGER ZONE', tile('trash', '#ff3b30', 'Delete Group', 'Removes the group and its limits. The apps stay installed.', '', 'deleteGroup(' + gi + ')', { cls: 'destructive' })) +
+      '</div>';
+  }
+
+  function blockersBody() {
+    const rows = state.blockers.map((b, i) =>
+      switchTile('shield', '#ff3b30', esc(b.name), b.on ? 'Active • Auto-back on tab open' : 'Disabled', b.on ? '#30d158' : '', b.on, 'toggleBlocker(' + i + ')')
+    ).join('');
+    return '<div class="sub-pad" style="padding-top:6px">' +
+      secCard('IN-APP TAB BLOCKERS', rows, 'Blocks short-form content tabs (YouTube Shorts, Instagram Reels, Snapchat Spotlight & Stories, etc.) while keeping the rest of the application accessible. Turning a blocker on is instant — turning it off requires a challenge.') +
+      '</div>';
+  }
+
+  function rewardsBody() {
+    return '<div class="sub-pad" style="padding-top:6px">' +
+      secCard('REWARD-TO-TIME RATIO',
+        tile('play', '#ff9f0a', 'Reward per Wait', '', fmtSec(state.bonusSec), 'openRewardSheet()') +
+        tile('clock', '#0a84ff', 'Wait Duration', '30s to 3m 59s', fmtSec(state.waitSec), 'openWaitSheet()'),
+        'A completed wait grants this much time on top of the group\'s daily limit. More reward for the same effort, or a shorter wait, is the permissive direction and asks for the challenge. Tightening the deal is always free.') +
+      '</div>';
+  }
+
+  function aboutBody() {
+    const a = (icon, color, title, sub, val, href) =>
+      '<a class="tile" href="' + href + '" target="_blank" rel="noopener">' +
+      '<span class="tile-ic" style="color:' + color + '">' + ic(icon, 22) + '</span>' +
+      '<span class="tile-main"><span class="tile-title">' + title + '</span>' + (sub ? '<span class="tile-sub">' + sub + '</span>' : '') + '</span>' +
+      (val ? '<span class="tile-val">' + val + '</span>' : '') +
+      '<span class="chev">' + ic('chev', 18) + '</span></a>';
+    return '<div class="sub-pad" style="padding-top:6px">' +
+      secCard('PRIVACY',
+        '<div class="tile"><span class="tile-ic" style="color:#30d158">' + ic('lock', 22) + '</span>' +
+        '<span class="tile-main"><span class="tile-title">Privacy</span></span><span class="tile-val">All local</span></div>',
+        'Unplug has no accounts, no analytics and no server. Everything it knows about your usage stays on this phone.') +
+      secCard('ABOUT',
+        a('globe', '#30d158', 'Website', 'whattff.github.io/Unplug', '', 'https://whattff.github.io/Unplug/') +
+        a('link', '#0a84ff', 'Open Source', '', 'GitHub', 'https://github.com/WhatTFF/Unplug') +
+        a('mail', '#ff9f0a', 'Contact & Feedback', 'Report bugs or suggest features', '', 'https://github.com/WhatTFF/Unplug/issues') +
+        a('bag', '#0a84ff', 'Orion Store', 'Get Unplug from Orion', '', 'https://rookieenough.github.io/Orion-Data/app/?id=unplug') +
+        a('person', '#bf5af2', 'About me', 'The 17-year-old solo developer on GitHub', '', 'https://github.com/WhatTFF') +
+        '<div class="tile"><span class="tile-ic" style="color:rgba(255,255,255,.38)">' + ic('info', 22) + '</span>' +
+        '<span class="tile-main"><span class="tile-title">Version</span></span><span class="tile-val">3.0.0</span></div>') +
+      secCard('SUPPORT',
+        tile('heart', '#ff5e5b', 'Donate', 'Ko-fi', '', 'openDonate()'),
+        'Unplug is free, has no ads and has no accounts. Built by one developer — a 17-year-old. Donations are optional and change nothing about the app.') +
+      '<div style="text-align:center;color:rgba(255,255,255,.24);font-size:12px;padding:16px 0 0">Unplug</div>' +
+      '</div>';
+  }
+
+  function donateBody() {
+    return '<div class="donate-page">' +
+      '<div class="donate-circle">' + ic('heart', 38) + '</div>' +
+      '<h2>Support Unplug</h2>' +
+      '<p>Unplug is free, has no ads and no accounts. Built by one developer — a 17-year-old. Donations are optional and change nothing about the app.</p>' +
+      '<a class="btn btn-primary w-full" href="https://ko-fi.com/whattff" target="_blank" rel="noopener" style="text-decoration:none">Donate on Ko-fi</a>' +
+      '<button type="button" class="btn btn-text" onclick="closeSub()">Not now</button>' +
+      '</div>';
+  }
+
+  function subData(type, key) {
+    if (type === 'group') {
+      const g = state.groups[key];
+      return { title: g ? g.name : 'Group', back: 'Settings', body: groupBody(key) };
+    }
+    if (type === 'blockers') return { title: 'Tab Blockers', back: 'Settings', body: blockersBody() };
+    if (type === 'rewards') return { title: 'Rewards', back: 'Settings', body: rewardsBody() };
+    if (type === 'about') return { title: 'About', back: 'Settings', body: aboutBody() };
+    return { title: 'Donate', back: 'Settings', body: donateBody() };
+  }
+
+  function subShell(type, key) {
+    const data = subData(type, key);
+    return '<div class="navbar"><button type="button" class="back" onclick="closeSub()">' + ic('chev-left', 22) + '<span>' + data.back + '</span></button>' +
+      '<div class="title">' + esc(data.title) + '</div></div>' +
+      '<div class="sub-body">' + data.body + '</div>';
+  }
+
+  window.openGroup = function (i) { openSub('group', i); };
+  window.openBlockers = function () { openSub('blockers'); };
+  window.openRewards = function () { openSub('rewards'); };
+  window.openAbout = function () { openSub('about'); };
+  window.openDonate = function () { openSub('donate'); };
+
+  function openSub(type, key) {
+    if (currentSub) { currentSub.el.remove(); currentSub = null; }
+    const el = document.createElement('div');
+    el.className = 'subpage';
+    el.innerHTML = subShell(type, key);
+    $('subpageHost').appendChild(el);
+    currentSub = { type, key, el };
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
+  }
+  window.closeSub = function () {
+    if (!currentSub) return;
+    const el = currentSub.el;
+    currentSub = null;
+    el.classList.remove('in');
+    setTimeout(() => el.remove(), 340);
+  };
+  function refreshSub() {
+    if (!currentSub) return;
+    if (currentSub.type === 'group' && !state.groups[currentSub.key]) { closeSub(); return; }
+    const data = subData(currentSub.type, currentSub.key);
+    currentSub.el.querySelector('.navbar .title').textContent = data.title;
+    const body = currentSub.el.querySelector('.sub-body');
+    if (body) { const top = body.scrollTop; body.innerHTML = data.body; body.scrollTop = top; }
+  }
+  window.openAppsNotice = function () {
+    showAlert({ title: 'Apps in Group', body: 'App picker is part of the real app. In this UI preview the group keeps its mock apps.', actions: [{ label: 'OK' }] });
+  };
+  window.openLink = function (url) { window.open(url, '_blank', 'noopener'); };
+
+  // ── sheets / dialogs helpers ──────────────────────────────────────────────
+  function openSheet(html) {
+    const wrap = document.createElement('div');
+    wrap.className = 'sheet-backdrop';
+    wrap.innerHTML = '<div class="sheet">' + html + '</div>';
+    wrap.addEventListener('click', (e) => { if (e.target === wrap) closeSheet(wrap); });
+    $('overlayHost').appendChild(wrap);
+    return wrap;
+  }
+  function closeSheet(wrap) {
+    if (!wrap || !wrap.isConnected) return;
+    wrap.classList.add('closing');
+    setTimeout(() => wrap.remove(), 240);
+  }
+  window.closeSheet = closeSheet;
+
+  function showAlert(opts) {
+    const wrap = document.createElement('div');
+    wrap.className = 'modal-backdrop';
+    wrap.innerHTML = '<div class="alert">' +
+      '<div class="alert-title">' + opts.title + '</div>' +
+      (opts.body ? '<div class="alert-body">' + opts.body + '</div>' : '') +
+      '<div class="alert-actions">' + opts.actions.map((a, i) =>
+        '<button type="button" class="alert-btn' + (a.cls ? ' ' + a.cls : '') + '" data-i="' + i + '">' + a.label + '</button>').join('') +
+      '</div></div>';
+    wrap.querySelectorAll('.alert-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const a = opts.actions[+btn.dataset.i];
+        const res = a.onClick ? a.onClick() : undefined;
+        if (res !== false && a.close !== false) closeAlert(wrap);
+      });
+    });
+    $('overlayHost').appendChild(wrap);
+    return wrap;
+  }
+  function closeAlert(wrap) {
+    if (!wrap || !wrap.isConnected) return;
+    wrap.classList.add('closing');
+    setTimeout(() => wrap.remove(), 180);
+  }
+
+  function sheetHead(title) {
+    return '<div class="sheet-head"><button type="button" class="sheet-btn sheet-cancel">Cancel</button>' +
+      '<div class="sheet-title">' + esc(title) + '</div>' +
+      '<button type="button" class="sheet-btn sheet-save">Save</button></div>';
+  }
+  function wheelCol(col, ci) {
+    return '<div class="wheel-col" data-ci="' + ci + '">' + col.items.map((t, i) =>
+      '<div class="wheel-item' + (i === col.index ? ' sel' : '') + '">' + t + '</div>').join('') + '</div>';
+  }
+  function wheelsHtml(cols, labels) {
+    return '<div class="wheels">' + cols.map(wheelCol).join('') + '</div>' +
+      (labels ? '<div class="wheel-labels">' + labels.map((l) => '<span>' + l + '</span>').join('') + '</div>' : '');
+  }
+  function bindWheels(root, cols) {
+    const els = root.querySelectorAll('.wheel-col');
+    els.forEach((el, ci) => {
+      const col = cols[ci];
+      el.scrollTop = col.index * 40;
+      let timer = null;
+      el.addEventListener('scroll', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          const i = Math.max(0, Math.min(col.items.length - 1, Math.round(el.scrollTop / 40)));
+          if (i !== col.index) {
+            col.index = i;
+            el.querySelectorAll('.wheel-item').forEach((x, xi) => x.classList.toggle('sel', xi === i));
+          }
+        }, 40);
+      }, { passive: true });
+      el.querySelectorAll('.wheel-item').forEach((item, i) => {
+        item.addEventListener('click', () => el.scrollTo({ top: i * 40, behavior: 'smooth' }));
+      });
+    });
+    return () => cols.map((col, ci) => {
+      const el = root.querySelectorAll('.wheel-col')[ci];
+      const i = Math.max(0, Math.min(col.items.length - 1, Math.round(el.scrollTop / 40)));
+      return col.items[i];
+    });
+  }
+
+  window.openLimitSheet = function (gi) {
+    const g = state.groups[gi];
+    if (!g) return;
+    const cols = [
+      { items: Array.from({ length: 24 }, (_, i) => String(i)), index: Math.floor(g.limitMin / 60) },
+      { items: Array.from({ length: 60 }, (_, i) => pad2(i)), index: g.limitMin % 60 }
+    ];
+    const wrap = openSheet(sheetHead('Daily Time Limit') + '<div class="sheet-hint">' + esc(g.name) + '</div>' + wheelsHtml(cols, ['hours', 'min']) + '<div class="sheet-pad"><button type="button" class="btn btn-primary w-full" onclick="this.closest(\'.sheet\').querySelector(\'.sheet-save\').click()">Set limit</button></div>');
+    const getVals = bindWheels(wrap, cols);
+    wrap.querySelector('.sheet-cancel').onclick = () => closeSheet(wrap);
+    wrap.querySelector('.sheet-save').onclick = () => {
+      const vals = getVals();
+      g.limitMin = (+vals[0]) * 60 + (+vals[1]);
+      closeSheet(wrap);
+      update();
+    };
+  };
+
+  window.openBreakSheet = function (gi) {
+    const g = state.groups[gi];
+    if (!g) return;
+    let on = g.breakOn;
+    const cols = [{ items: Array.from({ length: 60 }, (_, i) => String(i + 1)), index: Math.max(0, g.breakMin - 1) }];
+    const wrap = openSheet(sheetHead('Break Reminder') +
+      '<div class="tile" style="border-bottom:0"><span class="tile-main"><span class="tile-title">Remind me</span><span class="tile-sub">Ask after continuous use</span></span>' +
+      '<button type="button" class="switch' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" aria-label="Break reminder"></button></div>' +
+      '<div class="sheet-hint">Minutes of continuous use</div>' + wheelsHtml(cols, ['min']) +
+      '<div class="sheet-pad"><button type="button" class="btn btn-primary w-full" onclick="this.closest(\'.sheet\').querySelector(\'.sheet-save\').click()">Save</button></div>');
+    const getVals = bindWheels(wrap, cols);
+    const sw = wrap.querySelector('.switch');
+    sw.onclick = () => { on = !on; sw.classList.toggle('on', on); sw.setAttribute('aria-checked', String(on)); };
+    wrap.querySelector('.sheet-cancel').onclick = () => closeSheet(wrap);
+    wrap.querySelector('.sheet-save').onclick = () => {
+      g.breakOn = on;
+      g.breakMin = +getVals()[0];
+      closeSheet(wrap);
+      update();
+    };
+  };
+
+  window.openResetSheet = function () {
+    const items = Array.from({ length: 12 }, (_, i) => pad2(i * 2) + ':00');
+    const cols = [{ items, index: Math.max(0, Math.min(11, state.resetHour / 2)) }];
+    const wrap = openSheet(sheetHead('Daily Reset Hour') + '<div class="sheet-hint">Hour (0, 2, 4... 22)</div>' + wheelsHtml(cols, ['hour']) +
+      '<div class="sheet-pad"><button type="button" class="btn btn-primary w-full" onclick="this.closest(\'.sheet\').querySelector(\'.sheet-save\').click()">Save</button></div>');
+    const getVals = bindWheels(wrap, cols);
+    wrap.querySelector('.sheet-cancel').onclick = () => closeSheet(wrap);
+    wrap.querySelector('.sheet-save').onclick = () => {
+      state.resetHour = parseInt(getVals()[0], 10);
+      closeSheet(wrap);
+      update();
+    };
+  };
+
+  const REWARD_OPTIONS = [0, 60, 120, 180, 300, 600, 900, 1200];
+  window.openRewardSheet = function () {
+    const items = REWARD_OPTIONS.map(fmtSec);
+    const idx = Math.max(0, REWARD_OPTIONS.indexOf(state.bonusSec));
+    const cols = [{ items, index: idx }];
+    const wrap = openSheet(sheetHead('Reward per Wait') + '<div class="sheet-hint">Time granted per wait</div><div class="sheet-hint" style="color:rgba(255,255,255,.38);font-size:12px">Maximum 20m</div>' +
+      wheelsHtml(cols, ['per wait']) +
+      '<div class="sheet-pad"><button type="button" class="btn btn-primary w-full" onclick="this.closest(\'.sheet\').querySelector(\'.sheet-save\').click()">Save</button></div>');
+    const getVals = bindWheels(wrap, cols);
+    wrap.querySelector('.sheet-cancel').onclick = () => closeSheet(wrap);
+    wrap.querySelector('.sheet-save').onclick = () => {
+      const picked = getVals()[0];
+      const i = items.indexOf(picked);
+      state.bonusSec = REWARD_OPTIONS[i >= 0 ? i : 0];
+      closeSheet(wrap);
+      update();
+    };
+  };
+
+  window.openWaitSheet = function () {
+    const min = Math.floor(state.waitSec / 60), sec = state.waitSec % 60;
+    const cols = [
+      { items: ['0', '1', '2', '3'], index: min },
+      { items: Array.from({ length: 60 }, (_, i) => pad2(i)), index: sec }
+    ];
+    const wrap = openSheet(sheetHead('Wait Duration') + '<div class="sheet-hint">30s to 3m 59s</div>' + wheelsHtml(cols, ['min', 'sec']) +
+      '<div class="sheet-pad"><button type="button" class="btn btn-primary w-full" onclick="this.closest(\'.sheet\').querySelector(\'.sheet-save\').click()">Save</button></div>');
+    const getVals = bindWheels(wrap, cols);
+    wrap.querySelector('.sheet-cancel').onclick = () => closeSheet(wrap);
+    wrap.querySelector('.sheet-save').onclick = () => {
+      const vals = getVals();
+      let total = (+vals[0]) * 60 + (+vals[1]);
+      total = Math.max(30, Math.min(239, total));
+      state.waitSec = total;
+      closeSheet(wrap);
+      update();
+    };
+  };
+
+  window.openAlertsSheet = function (gi) {
+    const g = state.groups[gi];
+    if (!g) return;
+    const mins = new Set(g.alertMin);
+    const pcts = new Set(g.alertPct);
+    const wrap = openSheet('');
+    const sheet = wrap.querySelector('.sheet');
+    function draw() {
+      const rows = [60, 30, 15, 5].map((v) =>
+        '<button type="button" class="action-row' + (mins.has(v) ? ' checked' : '') + '" data-type="min" data-v="' + v + '">' + (mins.has(v) ? '✓ ' : '') + v + ' minutes left</button>').join('') +
+        [75, 50, 25, 10].map((v) =>
+        '<button type="button" class="action-row' + (pcts.has(v) ? ' checked' : '') + '" data-type="pct" data-v="' + v + '">' + (pcts.has(v) ? '✓ ' : '') + v + '% of time left</button>').join('');
+      sheet.innerHTML = '<div class="sheet-head"><button type="button" class="sheet-btn sheet-cancel" data-act="cancel">Cancel</button>' +
+        '<div class="sheet-title" style="flex:1;text-align:center;font-size:15px">' + esc(g.name) + ' time alerts</div><span style="width:54px"></span></div>' +
+        '<div class="sheet-msg">A notification when this group is down to the time you pick. Adding one is free; removing one asks for a challenge.</div>' +
+        '<div class="action-list">' + rows + '</div>' +
+        '<div class="sheet-pad"><button type="button" class="btn btn-primary w-full" data-act="done">Done</button></div>';
+    }
+    draw();
+    wrap.addEventListener('click', (e) => {
+      const row = e.target.closest('.action-row');
+      if (row) {
+        const v = +row.dataset.v;
+        const set = row.dataset.type === 'min' ? mins : pcts;
+        if (set.has(v)) set.delete(v); else set.add(v);
+        draw();
+        return;
+      }
+      if (e.target.closest('[data-act="cancel"]')) { closeSheet(wrap); return; }
+      if (e.target.closest('[data-act="done"]')) {
+        g.alertMin = [...mins].sort((a, b) => a - b);
+        g.alertPct = [...pcts].sort((a, b) => b - a);
+        closeSheet(wrap);
+        update();
+      }
+    });
+  };
+
+  window.addGroupDialog = function () {
+    const wrap = showAlert({
+      title: 'New Group',
+      body: '<input id="newGroupName" class="dlg-input" placeholder="Group name" autofocus>',
+      actions: [
+        { label: 'Cancel' },
+        { label: 'Create', onClick: () => {
+          const input = wrap.querySelector('#newGroupName');
+          const name = (input ? input.value : '').trim();
+          if (!name) return false;
+          if (state.groups.some((g) => g.name.toLowerCase() === name.toLowerCase())) return false;
+          state.groups.push({ name, apps: 0, limitMin: 30, usedMin: 0, bonusSec: 0, openGate: false, breakOn: false, breakMin: 10, alertMin: [], alertPct: [] });
+          update();
+        } }
+      ]
+    });
+    setTimeout(() => { const el = wrap.querySelector('#newGroupName'); if (el) el.focus(); }, 60);
+  };
+
+  window.deleteGroup = function (gi) {
+    const g = state.groups[gi];
+    if (!g) return;
+    showAlert({
+      title: 'Delete Group',
+      body: 'Are you sure you want to delete "' + esc(g.name) + '"?',
+      actions: [
+        { label: 'Cancel' },
+        { label: 'Delete', cls: 'destructive', onClick: () => {
+          state.groups.splice(gi, 1);
+          closeSub();
+          update();
+        } }
+      ]
+    });
+  };
+
+  window.toggleOpenGate = function (gi) {
+    const g = state.groups[gi];
+    if (!g) return;
+    g.openGate = !g.openGate;
+    update();
+  };
+  window.toggleBlocker = function (i) {
+    const b = state.blockers[i];
+    if (!b) return;
+    b.on = !b.on;
+    update();
+  };
+  window.toggleSettingsLock = function () {
+    state.settingsLock = !state.settingsLock;
+    update();
+  };
+  window.removeBonus = function (gi) {
+    const g = state.groups[gi];
+    if (!g || g.bonusSec <= 0) return;
+    showAlert({
+      title: 'Remove Bonus Time',
+      body: 'Remove ' + fmtSec(g.bonusSec) + ' bonus time from "' + esc(g.name) + '"?',
+      actions: [
+        { label: 'Cancel' },
+        { label: 'Remove', cls: 'destructive', onClick: () => { g.bonusSec = 0; update(); } }
+      ]
+    });
+  };
+
+  // ── lock / challenge flow ─────────────────────────────────────────────────
+  let lock = null;
+  let lockTimer = null;
+
+  function stopLockTimer() { if (lockTimer) { clearInterval(lockTimer); lockTimer = null; } }
+
+  window.openLock = function (gi) {
+    const g = state.groups[gi];
+    if (!g) return;
+    stopLockTimer();
+    lock = { gi, stage: 'countdown', countdown: 5 };
+    renderLock();
+    lockTimer = setInterval(() => {
+      if (!lock) return;
+      if (lock.stage === 'countdown') {
+        lock.countdown--;
+        if (lock.countdown <= 0) { lock.stage = 'options'; stopLockTimer(); }
+        renderLock();
+      }
+    }, 1000);
+  };
+
+  function closeLock() {
+    stopLockTimer();
+    lock = null;
+    renderLock();
+  }
+  window.closeLock = closeLock;
+
+  window.lockOptions = function () {
+    if (!lock) return;
+    stopLockTimer();
+    lock.stage = 'options';
+    renderLock();
+  };
+  window.lockWait = function () {
+    if (!lock) return;
+    stopLockTimer();
+    lock.stage = 'wait';
+    lock.waitRemaining = state.waitSec;
+    renderLock();
+    lockTimer = setInterval(() => {
+      if (!lock || lock.stage !== 'wait') return;
+      lock.waitRemaining--;
+      if (lock.waitRemaining <= 0) {
+        stopLockTimer();
+        grantBonus();
+      } else renderLock();
+    }, 1000);
+  };
+  function grantBonus() {
+    if (!lock) return;
+    const g = state.groups[lock.gi];
+    if (g) g.bonusSec += state.bonusSec;
+    closeLock();
+    update();
+    showToast('+' + fmtSec(state.bonusSec) + ' bonus time added');
+  }
+  window.lockType = function () {
+    if (!lock) return;
+    stopLockTimer();
+    lock.stage = 'type';
+    renderLock();
+    const ta = $('typeInput');
+    if (ta) { ta.value = ''; ta.focus(); }
+  };
+  window.lockTypeInput = function () {
+    const ta = $('typeInput');
+    if (!ta) return;
+    const words = ta.value.trim().split(/\s+/).filter(Boolean).length;
+    const counter = $('wordCount');
+    const btn = $('typeSubmit');
+    if (counter) { counter.textContent = words + ' / 50 words'; counter.style.color = words >= 50 ? '#30d158' : '#ff3b30'; }
+    if (btn) btn.classList.toggle('btn-disabled', words < 50);
+  };
+  window.lockSubmit = function () {
+    const ta = $('typeInput');
+    if (!ta) return;
+    const words = ta.value.trim().split(/\s+/).filter(Boolean).length;
+    if (words < 50) return;
+    if (ta.value.trim() === TARGET_MESSAGE.trim()) {
+      grantBonus();
+    } else {
+      showAlert({
+        title: 'Not quite right',
+        body: 'The message doesn\'t match exactly. Check capitalization and spacing — it is case-sensitive.',
+        actions: [{ label: 'Try Again' }]
+      });
+    }
+  };
+
+  function renderLock() {
+    const host = $('overlayHost');
+    let el = host.querySelector('.lock');
+    if (!lock) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.className = 'lock'; host.appendChild(el); }
+    const g = state.groups[lock.gi];
+    const name = g ? g.name : 'App';
+    let inner = '';
+    if (lock.stage === 'countdown') {
+      inner = '<div class="lock-icon">' + ic('lock', 38) + '</div>' +
+        '<div class="lock-title">Time Exhausted</div>' +
+        '<div class="lock-sub">Your screen time for "' + esc(name) + '" is up.</div>' +
+        '<div class="count-big">' + lock.countdown + '</div>' +
+        '<div class="count-note">Take five seconds before deciding\nif you really want more screen time.</div>';
+    } else if (lock.stage === 'options') {
+      inner = '<div class="lock-icon">' + ic('lock', 38) + '</div>' +
+        '<div class="lock-title">Time Exhausted</div>' +
+        '<div class="lock-sub">Your screen time for "' + esc(name) + '" is up.</div>' +
+        '<div class="lock-per">+' + fmtSec(state.bonusSec) + ' per action</div>' +
+        '<div class="lock-actions">' +
+        '<button type="button" class="btn btn-primary" onclick="lockWait()">' + ic('clock', 18) + ' Wait ' + fmtSec(state.waitSec) + '  (+time)</button>' +
+        '<button type="button" class="btn btn-secondary" onclick="lockType()">' + ic('pencil', 18) + ' Type 50 words  (+time)</button>' +
+        '<button type="button" class="btn btn-text" onclick="closeLock()">No thanks, go back</button>' +
+        '</div>';
+    } else if (lock.stage === 'wait') {
+      const total = state.waitSec;
+      const rem = Math.max(0, lock.waitRemaining);
+      const pct = ((total - rem) / total * 100).toFixed(1);
+      inner = '<div class="wait-alert">' +
+        '<div class="wait-title">Want to donate?</div>' +
+        '<div class="wait-heart">' + ic('heart', 34) + '</div>' +
+        '<div class="wait-text" style="font-weight:700;color:#fff;font-size:15px">Unplug is free and always will be.</div>' +
+        '<div class="wait-text">Built by one 17-year-old developer. If it has helped, you can chip in. The wait is the same either way.</div>' +
+        '<button type="button" class="wait-donate" onclick="openLink(\'https://ko-fi.com/whattff\')">Donate</button>' +
+        '<div class="wait-left">Wait ' + fmtSec(rem) + ' for +time</div>' +
+        '<div class="wait-bar"><span style="width:' + pct + '%"></span></div>' +
+        '<button type="button" class="btn btn-text" style="margin-top:12px" onclick="lockType()">Cancel</button>' +
+        '</div>';
+    } else if (lock.stage === 'type') {
+      inner = '<div class="target-box">' + TARGET_MESSAGE + '</div>' +
+        '<textarea id="typeInput" class="type-area" rows="4" placeholder="Type the exact message above..." oninput="lockTypeInput()"></textarea>' +
+        '<div class="type-meta"><span id="wordCount" class="word-count" style="color:#ff3b30">0 / 50 words</span>' +
+        '<button type="button" class="link-btn" onclick="lockOptions()">← Back</button></div>' +
+        '<button type="button" id="typeSubmit" class="btn btn-primary btn-disabled w-full" style="margin-top:10px" onclick="lockSubmit()">Submit</button>' +
+        '<button type="button" class="btn btn-text" style="margin-top:2px" onclick="closeLock()">Give up, go back</button>';
+    }
+    el.innerHTML = '<div class="lock-inner">' + inner + '</div>';
+  }
+
+  function showToast(text) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = text;
+    $('overlayHost').appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; }, 1600);
+    setTimeout(() => t.remove(), 2000);
+  }
+
+  // ── global update ─────────────────────────────────────────────────────────
+  function renderAll() {
+    renderPage('page-home', homeHtml());
+    renderPage('page-stats', statsHtml());
+    renderPage('page-settings', settingsHtml());
+    refreshSub();
+    applyTab(false);
+  }
+  function update() { renderAll(); }
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
