@@ -627,6 +627,70 @@ class StorageService {
     await _prefs?.setString(_dailyHistoryKey, jsonEncode(history));
   }
 
+  // ─── Per-group daily screen time ───────────────────────────────────────────
+  // The dashboard has always stored one total per day. Statistics needs the
+  // breakdown, so the same write also records each group's minutes.
+  //
+  // Shape: { "2026-12-16": { "Social Media": 42, "Games": 12 } }
+  //
+  // Kept beside `daily_screen_time` rather than replacing it: that total
+  // history is what the dashboard's weekly average reads, and every install
+  // upgrading to this build has totals but no breakdown. Those older days
+  // still count towards the total graphs; they simply have no group rows.
+
+  static const String _groupHistoryKey = 'daily_group_screen_time';
+
+  /// Roughly thirteen months, so the charts have a year to look back on
+  /// without the JSON growing for the life of the install.
+  static const int maxHistoryDays = 400;
+
+  Map<String, Map<String, int>> loadGroupDailyHistory() {
+    final json = _prefs?.getString(_groupHistoryKey);
+    if (json == null || json.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(json) as Map<String, dynamic>;
+      return decoded.map((date, value) {
+        final groups = Map<String, dynamic>.from(value as Map);
+        return MapEntry(
+          date,
+          groups.map((name, minutes) => MapEntry(name, (minutes as num).toInt())),
+        );
+      });
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> saveGroupDailyEntry(
+    String date,
+    Map<String, int> groupMinutes,
+  ) async {
+    final history = loadGroupDailyHistory();
+    final existing = history[date] ?? const <String, int>{};
+    // Usage only grows within a usage day, so a reading below one already
+    // stored is a bad reading rather than a correction. Keeping the larger
+    // value stops one failed query from erasing a day that has already been
+    // charted.
+    final merged = <String, int>{...existing};
+    groupMinutes.forEach((name, minutes) {
+      final previous = merged[name] ?? 0;
+      if (minutes > previous) merged[name] = minutes;
+    });
+    history[date] = merged;
+    _pruneGroupHistory(history);
+    await _prefs?.setString(_groupHistoryKey, jsonEncode(history));
+  }
+
+  void _pruneGroupHistory(Map<String, Map<String, int>> history) {
+    if (history.length <= maxHistoryDays) return;
+    final cutoff = _dayStart(DateTime.now())
+        .subtract(const Duration(days: maxHistoryDays));
+    history.removeWhere((date, _) {
+      final parsed = DateTime.tryParse(date);
+      return parsed != null && parsed.isBefore(cutoff);
+    });
+  }
+
   double? getAverageDailyMinutes({int days = 7}) {
     final history = loadDailyHistory();
     if (history.isEmpty) return null;

@@ -144,11 +144,38 @@ void main() {
       ),
     );
 
+    await tester.tap(find.text('Statistics'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
 
-    expect(picks, [1, 0]);
+    expect(picks, [1, 2, 0]);
+  });
+
+  testWidgets('dragging the bubble selects the tab it is dropped on',
+      (tester) async {
+    final picks = <int>[];
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: CupertinoPageScaffold(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: FloatingNavBar(index: 0, onChanged: picks.add),
+          ),
+        ),
+      ),
+    );
+
+    // One slot to the right: Home -> Statistics.
+    await tester.drag(find.byType(FloatingNavBar), const Offset(96, 0));
+    await tester.pumpAndSettle();
+    expect(picks, [1]);
+
+    // Two slots from the same resting position: Home -> Settings.
+    await tester.drag(find.byType(FloatingNavBar), const Offset(192, 0));
+    await tester.pumpAndSettle();
+    expect(picks, [1, 2]);
   });
 }

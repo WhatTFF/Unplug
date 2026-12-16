@@ -2,14 +2,18 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../home_screen.dart';
 import '../settings_screen.dart';
+import '../screens/statistics_screen.dart';
 import '../widgets/floating_nav_bar.dart';
 
-/// Hosts the two destinations the floating bar switches between.
+/// Hosts the three destinations the floating bar switches between.
 ///
-/// An `IndexedStack` rather than two pushed routes: the dashboard owns a timer,
-/// an update download and a scroll position, and rebuilding it every time the
-/// user checks a setting would throw all three away. Both tabs stay alive, so
-/// switching costs nothing.
+/// An `IndexedStack` rather than pushed routes: the dashboard owns a timer, an
+/// update download and a scroll position, and rebuilding it every time the
+/// user checks a setting or a graph would throw all three away. Every tab stays
+/// alive, so switching costs nothing.
+///
+/// Home is the first child and the initial index, so opening the app still
+/// lands on the dashboard.
 class RootScreen extends StatefulWidget {
   const RootScreen({Key? key}) : super(key: key);
 
@@ -20,10 +24,10 @@ class RootScreen extends StatefulWidget {
 class _RootScreenState extends State<RootScreen> {
   int _tab = 0;
 
-  /// Settings is built on first visit, not at launch. Its state is loaded from
-  /// `SharedPreferences` on `initState`, and doing that for a tab the user may
-  /// never open is work for nothing — the group list is the only thing it
-  /// reads, and the dashboard has already loaded it.
+  /// Statistics and settings are built on first visit, not at launch. Both
+  /// read `SharedPreferences` and the usage API in `initState`, and doing that
+  /// for a tab the user may never open is work for nothing.
+  bool _statisticsVisited = false;
   bool _settingsVisited = false;
 
   /// The dashboard reloads groups and usage whenever it becomes visible again.
@@ -31,25 +35,33 @@ class _RootScreenState extends State<RootScreen> {
   /// exists, so this is the one signal that crosses between the tabs.
   final ValueNotifier<int> _homeRefresh = ValueNotifier<int>(0);
 
+  /// Same signal for statistics: a limit or a group changed on the settings
+  /// tab has to reach the per-group cards.
+  final ValueNotifier<int> _statisticsRefresh = ValueNotifier<int>(0);
+
   @override
   void dispose() {
     _homeRefresh.dispose();
+    _statisticsRefresh.dispose();
     super.dispose();
   }
 
   void _select(int tab) {
     if (tab == _tab) {
-      // Re-tapping Home is the manual refresh: the gear that used to open
-      // settings is now the tab itself, and the dashboard still needs a way to
+      // Re-tapping a tab is its manual refresh: the gear that used to open
+      // settings is the tab itself now, and the dashboard still needs a way to
       // ask for a fresh usage reading without waiting for the minute timer.
       if (tab == 0) _homeRefresh.value++;
+      if (tab == 1) _statisticsRefresh.value++;
       return;
     }
     setState(() {
       _tab = tab;
-      if (tab == 1) _settingsVisited = true;
+      if (tab == 1) _statisticsVisited = true;
+      if (tab == 2) _settingsVisited = true;
     });
     if (tab == 0) _homeRefresh.value++;
+    if (tab == 1) _statisticsRefresh.value++;
   }
 
   @override
@@ -63,6 +75,9 @@ class _RootScreenState extends State<RootScreen> {
               index: _tab,
               children: [
                 HomeScreen(refresh: _homeRefresh),
+                _statisticsVisited
+                    ? StatisticsScreen(refresh: _statisticsRefresh)
+                    : const SizedBox.shrink(),
                 _settingsVisited
                     ? const SettingsScreen()
                     : const SizedBox.shrink(),

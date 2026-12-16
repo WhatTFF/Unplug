@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <strong>Version 2.4.0</strong> · Android 7.0+ · Free · Open source · No accounts
+  <strong>Version 2.5.0</strong> · Android 7.0+ · Free · Open source · No accounts
 </p>
 
 ---
@@ -76,7 +76,7 @@ There's no Play Store listing. Get the APK from the
 [releases page](https://github.com/WhatTFF/Unplug/releases/latest), or install it from the
 [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=unplug).
 
-**2.4.0 is a beta.** GitHub keeps pre-releases out of the release the in-app
+**2.5.0 is a beta.** GitHub keeps pre-releases out of the release the in-app
 updater reads, so the banner still offers 2.3.4 until this one is promoted. The
 beta APK is on the [releases page](https://github.com/WhatTFF/Unplug/releases)
 under **Pre-release**, by hand. The update banner has two extra buttons besides
@@ -98,6 +98,21 @@ and come back, and the app picks the install back up with the APK it already
 downloaded. Nothing needs downloading twice. If the install genuinely fails,
 the banner says so and offers a retry rather than quietly sending you to a
 browser.
+
+**2.5.0 adds a Statistics tab.** A third destination now sits between **Home**
+and **Settings**: Home is still the default screen and works as before. The
+Statistics page reads the screen-time history stored on the phone — nothing is
+uploaded anywhere, as the notice at the top says — and shows today's total, the
+7-day and 30-day averages, the current streak, the best day, the all-time
+total and days tracked. Below those are a daily bar chart with a 7-day/30-day
+toggle, an eight-week daily-average chart, a card per group with its limit,
+averages, best day and last-seven-day sparkline, and a day-by-day breakdown
+split by group. When no usage has been recorded yet, the page says **No data
+yet** instead of drawing an empty graph. The floating bar now has three tabs,
+and its blue selection bubble slides between them; it can also be dragged along
+the bar and snaps to whichever tab it is dropped on. The new per-group history
+starts recording with this build, so days from before it only carry the total.
+Everything from 2.4.0 is included.
 
 **2.4.0 rebuilds the settings flow.** The "Manage App Groups" button at the
 bottom of the dashboard is gone; a floating bar switches between **Home** and
@@ -339,19 +354,21 @@ lib/
 ├── settings_screen.dart            Settings index: groups, blockers, rewards
 ├── lock_screen_popup.dart          The lock screen and its two ways out
 ├── screens/
-│   ├── root_screen.dart            Home/Settings tabs behind the floating bar
+│   ├── root_screen.dart            Home/Statistics/Settings tabs behind the bar
+│   ├── statistics_screen.dart      Daily totals, weekly averages, per-group charts
 │   ├── group_settings_screen.dart  One group: limit, apps, guards, bonus
 │   ├── tab_blockers_screen.dart    In-app tab blocker switches
 │   ├── rewards_screen.dart         Reward per wait, wait duration
 │   ├── about_screen.dart           Privacy, source, contact, donate, version
 │   └── app_picker_screen.dart      App selection for a group
 ├── widgets/
-│   ├── floating_nav_bar.dart       The two-tab floating bar
+│   ├── floating_nav_bar.dart       Three-tab floating bar with a sliding bubble
 │   ├── settings_section.dart       Section and row styling used by every page
 │   └── settings_challenge.dart     Wait-or-type gate, shared by all pages
 ├── generated/app_version.dart      Generated — don't edit
 ├── services/
 │   ├── storage_service.dart        Local storage, bonus and limit maths
+│   ├── statistics_service.dart     Aggregates the local screen-time history
 │   ├── update_checker.dart         GitHub check, throttle, cache, fallback
 │   ├── usage_tracker.dart          Usage stats for the dashboard numbers
 │   ├── reward_gate.dart            The wait timer

@@ -259,6 +259,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     final today = _storage.dayKey(DateTime.now());
     await _storage.saveDailyEntry(today, total);
+    await _storage.saveGroupDailyEntry(today, usage);
 
     if (!mounted) return;
     setState(() {
