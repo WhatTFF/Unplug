@@ -128,6 +128,7 @@ void main() {
 
     expect(find.byType(AboutScreen), findsOneWidget);
     expect(find.text('Privacy'), findsOneWidget);
+    expect(find.text('Website'), findsOneWidget);
     expect(find.text('Open Source'), findsOneWidget);
     expect(find.text('Contact & Feedback'), findsOneWidget);
     expect(find.text('Orion Store'), findsOneWidget);

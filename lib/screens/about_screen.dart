@@ -54,6 +54,13 @@ class AboutScreen extends StatelessWidget {
               header: 'ABOUT',
               children: [
                 SettingsTile(
+                  icon: CupertinoIcons.globe,
+                  iconColor: const Color(0xFF30D158),
+                  title: 'Website',
+                  subtitle: 'whattff.github.io/Unplug',
+                  onTap: () => _open('https://whattff.github.io/Unplug/'),
+                ),
+                SettingsTile(
                   icon: CupertinoIcons.chevron_left_slash_chevron_right,
                   title: 'Open Source',
                   value: 'GitHub',
