@@ -88,13 +88,17 @@ class MainActivity : FlutterActivity() {
                 "getInstalledApps" -> {
                     val pm = packageManager
                     Thread {
-                        val list = pm.getInstalledApplications(PackageManager.GET_META_DATA).mapNotNull {
-                            if (pm.getLaunchIntentForPackage(it.packageName) != null) {
-                                val sys = (it.flags and ApplicationInfo.FLAG_SYSTEM) != 0 && (it.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
-                                mapOf("name" to pm.getApplicationLabel(it).toString(), "packageName" to it.packageName, "isSystem" to if (sys) "true" else "false")
-                            } else null
+                        try {
+                            val list = pm.getInstalledApplications(PackageManager.GET_META_DATA).mapNotNull {
+                                if (pm.getLaunchIntentForPackage(it.packageName) != null) {
+                                    val sys = (it.flags and ApplicationInfo.FLAG_SYSTEM) != 0 && (it.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
+                                    mapOf("name" to pm.getApplicationLabel(it).toString(), "packageName" to it.packageName, "isSystem" to if (sys) "true" else "false")
+                                } else null
+                            }
+                            runOnUiThread { result.success(list) }
+                        } catch (e: Exception) {
+                            runOnUiThread { result.error("GET_APPS_FAILED", e.message, null) }
                         }
-                        runOnUiThread { result.success(list) }
                     }.start()
                 }
                 else -> result.notImplemented()

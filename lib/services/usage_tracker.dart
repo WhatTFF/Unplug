@@ -148,18 +148,16 @@ class UsageTracker {
       if (!tracked.contains(pkg)) continue;
       final timestamp = int.tryParse(event.timeStamp ?? '');
       if (timestamp == null) continue;
-      final cls = event.className?.trim() ?? '';
-      final key = cls.isEmpty ? pkg : '$pkg|$cls';
       final type = event.eventType;
       if (type == '1') {
-        final previous = open[key];
+        final previous = open[pkg];
         if (previous != null) addInterval(previous, timestamp);
-        open[key] = timestamp;
+        open[pkg] = timestamp;
       } else if (type == '2' || type == '23') {
-        final previous = open[key];
+        final previous = open[pkg];
         if (previous != null) {
           addInterval(previous, timestamp);
-          open.remove(key);
+          open.remove(pkg);
         }
       }
     }

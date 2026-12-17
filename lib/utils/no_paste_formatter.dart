@@ -10,17 +10,10 @@ class NoPasteFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     final addedChars = newValue.text.length - oldValue.text.length;
-    // Allow deletions (addedChars <= 0) and single-key presses (addedChars == 1).
-    // Also allow single-word IME/swipe/autocorrect insertions without spaces or
-    // newlines, while rejecting multi-word or newline pastes.
+    // Allow deletions (addedChars <= 0) and single-key presses (addedChars == 1)
+    // Anything adding more than 1 character at once is a paste — reject it.
     if (addedChars > 1) {
-      final inserted = newValue.text.substring(
-        oldValue.selection.baseOffset.clamp(0, newValue.text.length),
-        newValue.selection.extentOffset.clamp(0, newValue.text.length),
-      );
-      if (addedChars > 20 || inserted.contains(' ') || inserted.contains('\n')) {
-        return oldValue;
-      }
+      return oldValue;
     }
     return newValue;
   }

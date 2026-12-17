@@ -148,7 +148,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           ),
         ],
       ),
-    ).then((_) => controller.dispose());
+    ).then((_) => Future.delayed(const Duration(milliseconds: 300), controller.dispose));
   }
 
   // ─── Daily Reset ──────────────────────────────────────────────────────────

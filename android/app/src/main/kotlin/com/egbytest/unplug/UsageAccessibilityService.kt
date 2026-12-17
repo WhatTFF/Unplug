@@ -1104,12 +1104,19 @@ class UsageAccessibilityService : AccessibilityService() {
         }
     }
 
-    /** Our own package, system UI, and IMEs, which never end a session. */
+    /** Our own package, transient system surfaces, and IMEs, which never end a session. */
     private fun isSystemSurface(pkg: String): Boolean =
         pkg == packageName ||
             pkg == "com.android.systemui" ||
             pkg.startsWith("com.systemui") ||
             pkg == "android" ||
+            pkg == "com.android.permissioncontroller" ||
+            pkg == "com.google.android.permissioncontroller" ||
+            pkg == "com.android.intentresolver" ||
+            pkg == "com.android.documentsui" ||
+            pkg == "com.google.android.documentsui" ||
+            pkg == "com.android.packageinstaller" ||
+            pkg == "com.google.android.packageinstaller" ||
             pkg in enabledImePackages()
 
     /**

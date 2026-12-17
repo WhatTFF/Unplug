@@ -276,18 +276,13 @@ class UpdateChecker {
   /// Public so it can be unit tested directly — the update gate depends on
   /// it being correct and it used to be reachable only over the network.
   static int compareVersions(String a, String b) {
-    final mainA = a.split('-').first;
-    final mainB = b.split('-').first;
-    final partsA = mainA.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-    final partsB = mainB.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final partsA = a.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final partsB = b.split('.').map((e) => int.tryParse(e) ?? 0).toList();
     for (int i = 0; i < partsA.length || i < partsB.length; i++) {
       final va = i < partsA.length ? partsA[i] : 0;
       final vb = i < partsB.length ? partsB[i] : 0;
       if (va != vb) return va - vb;
     }
-    final isPreA = a.contains('-');
-    final isPreB = b.contains('-');
-    if (isPreA != isPreB) return isPreA ? -1 : 1;
     return 0;
   }
 }
