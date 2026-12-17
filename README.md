@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <strong>Version 3.0.2</strong> · Android 7.0+ · Free · Open source · No accounts
+  <strong>Version 3.0.3</strong> · Android 7.0+ · Free · Open source · No accounts
 </p>
 
 ---
@@ -63,7 +63,7 @@ There's no Play Store listing. Get the APK from the
 [releases page](https://github.com/WhatTFF/Unplug/releases/latest), or install it from the
 [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=unplug).
 
-**3.0.2 is the current release, and the in-app banner will offer it.** The
+**3.0.3 is the current release, and the in-app banner will offer it.** The
 update banner has two extra buttons besides tap-to-update:
 
 - **Update via Orion Store** opens the
@@ -83,11 +83,11 @@ downloaded. Nothing needs downloading twice. If the install genuinely fails,
 the banner says so and offers a retry rather than quietly sending you to a
 browser.
 
-## What's new in 3.0.2
+## What's new in 3.0.3
 
-Unplug 3.0.2 makes updates clearer: the Home banner has a dedicated **Update in app** button, with Orion Store and web download separated under **Or Update With**. Settings now has **Check for Updates**, and dismissing or failing an update no longer hides the banner on the next app open.
+Unplug 3.0.3 adds a **Show update banner and reinstall update** option to the **Up to date** dialog in Settings → Check for Updates, so the current release can be downloaded and reinstalled even when no newer version exists.
 
-It includes the 3.0.1 fixes for Android accessibility handling, selected-tab rechecks, screen-off session and gate resets, lock-screen reliability, background app-list loading, bonus-time formatting, shared-app total usage counting, update download timeouts, reward countdown timing, history pruning, and app-picker selection safety, built on the 3.0.0 UI refresh. The app remains private by design: usage data stays on your device.
+It includes the 3.0.2 update controls: a dedicated **Update in app** Home banner button, Orion Store and web download separated under **Or Update With**, **Check for Updates** in Settings, and banner dismissal/failure reset on the next app open. It also includes the 3.0.1 fixes for Android accessibility handling, selected-tab rechecks, screen-off session and gate resets, lock-screen reliability, background app-list loading, bonus-time formatting, shared-app total usage counting, update download timeouts, reward countdown timing, history pruning, and app-picker selection safety, built on the 3.0.0 UI refresh. The app remains private by design: usage data stays on your device.
 
 For installation details, see [Install it](#install-it). For the complete version history, visit the [GitHub releases](https://github.com/WhatTFF/Unplug/releases).
 
