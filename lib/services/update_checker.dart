@@ -41,6 +41,17 @@ class UpdateInfo {
       : '';
 }
 
+/// Result of an update check, including whether either source actually answered.
+///
+/// A failed network check returns no update, but it must not be shown to the
+/// user as "you're up to date" — the settings check distinguishes the two.
+class UpdateCheckResult {
+  final UpdateInfo info;
+  final bool reached;
+
+  const UpdateCheckResult({required this.info, required this.reached});
+}
+
 class UpdateChecker {
   static const _githubApi = 'https://api.github.com/repos/WhatTFF/Unplug/releases/latest';
   static const _githubFallback = 'https://raw.githubusercontent.com/WhatTFF/Unplug/main/VERSION';
@@ -96,14 +107,32 @@ class UpdateChecker {
     bool force = false,
     String? authToken,
   }) async {
+    final result = await checkWithStatus(
+      currentVersion: currentVersion,
+      force: force,
+      authToken: authToken,
+    );
+    return result.info;
+  }
+
+  /// Same as [check], but retains whether a source actually answered.
+  ///
+  /// The settings row uses this to tell "you're up to date" apart from
+  /// "couldn't reach GitHub" instead of claiming the former on a dead network.
+  static Future<UpdateCheckResult> checkWithStatus({
+    String currentVersion = _currentVersion,
+    bool force = false,
+    String? authToken,
+  }) async {
     // Only the production path is cached: a result is only meaningful for the
     // version it was computed against. Auth does not affect what the answer
     // means, so it does not affect caching — and the throttle has to hold for
     // the tests too, or they would not be exercising the real behaviour.
     final cacheable = currentVersion == _currentVersion;
-    if (cacheable && !force && _cached() != null) {
+    final cached = cacheable && !force ? _cached() : null;
+    if (cached != null) {
       log('UpdateChecker: reusing cached result within $minCheckInterval');
-      return _cached()!;
+      return UpdateCheckResult(info: cached, reached: true);
     }
 
     final result = await _checkNow(currentVersion, authToken);
@@ -113,7 +142,7 @@ class UpdateChecker {
       _lastResult = result.info;
       _lastCheckAt = DateTime.now();
     }
-    return result.info;
+    return UpdateCheckResult(info: result.info, reached: result.reached);
   }
 
   static UpdateInfo? _cached() {

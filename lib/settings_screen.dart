@@ -10,6 +10,7 @@ import 'screens/rewards_screen.dart';
 import 'screens/tab_blockers_screen.dart';
 import 'services/donation_links.dart';
 import 'services/storage_service.dart';
+import 'services/update_checker.dart';
 import 'utils/formatting.dart';
 import 'widgets/settings_challenge.dart';
 import 'widgets/settings_section.dart';
@@ -26,7 +27,10 @@ import 'widgets/settings_section.dart';
 /// is what the screen already did for all but two of its rows; a Save that only
 /// re-saved and popped was a step that could disagree with storage.
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({Key? key}) : super(key: key);
+  /// Opens the Home tab after an available update is found here.
+  final VoidCallback? onOpenHome;
+
+  const SettingsScreen({Key? key, this.onOpenHome}) : super(key: key);
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -42,6 +46,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   late int _waitSeconds;
   late int _resetHour;
   late bool _settingsLock;
+  bool _checkingUpdate = false;
 
   @override
   void initState() {
@@ -145,6 +150,76 @@ class _SettingsScreenState extends State<SettingsScreen>
               _storage.saveGroups(_groups);
               Navigator.pop(context);
             },
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Update check ──────────────────────────────────────────────────────────
+
+  Future<void> _checkForUpdates() async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    final result = await UpdateChecker.checkWithStatus(force: true);
+    if (!mounted) return;
+    setState(() => _checkingUpdate = false);
+
+    if (!result.reached) {
+      await showCupertinoDialog<void>(
+        context: context,
+        builder: (ctx) => CupertinoAlertDialog(
+          title: const Text("Couldn't check for updates"),
+          content: const Text(
+              'Connect to the internet and try again in a moment.'),
+          actions: [
+            CupertinoDialogAction(
+              isDefaultAction: true,
+              child: const Text('OK'),
+              onPressed: () => Navigator.pop(ctx),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    if (result.info.isAvailable) {
+      final openHome = await showCupertinoDialog<bool>(
+        context: context,
+        builder: (ctx) => CupertinoAlertDialog(
+          title: const Text('Update available'),
+          content: Text(
+            'Unplug v${result.info.latestVersion} is ready. '
+            'Open Home to install it in the app, or use Orion Store or web download.',
+          ),
+          actions: [
+            CupertinoDialogAction(
+              child: const Text('Later'),
+              onPressed: () => Navigator.pop(ctx, false),
+            ),
+            CupertinoDialogAction(
+              isDefaultAction: true,
+              child: const Text('Open Home'),
+              onPressed: () => Navigator.pop(ctx, true),
+            ),
+          ],
+        ),
+      );
+      if (openHome == true && mounted) widget.onOpenHome?.call();
+      return;
+    }
+
+    await showCupertinoDialog<void>(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: const Text('Up to date'),
+        content: const Text('Unplug ${AppVersion.name} is the latest version.'),
+        actions: [
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            child: const Text('OK'),
+            onPressed: () => Navigator.pop(ctx),
           ),
         ],
       ),
@@ -297,6 +372,15 @@ class _SettingsScreenState extends State<SettingsScreen>
                 SettingsSection(
                   header: 'GENERAL',
                   children: [
+                    SettingsTile(
+                      icon: CupertinoIcons.arrow_down_circle_fill,
+                      title: 'Check for Updates',
+                      subtitle: _checkingUpdate
+                          ? 'Checking GitHub for a newer release…'
+                          : 'Look for a newer release of Unplug',
+                      value: AppVersion.name,
+                      onTap: _checkingUpdate ? null : _checkForUpdates,
+                    ),
                     SettingsTile(
                       icon: CupertinoIcons.moon_fill,
                       title: 'Daily Reset',

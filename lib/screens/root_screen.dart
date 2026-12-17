@@ -128,7 +128,7 @@ class _RootScreenState extends State<RootScreen> {
                 _KeepAlivePage(child: HomeScreen(refresh: _homeRefresh)),
                 _KeepAlivePage(
                   child: _settingsVisited
-                      ? const SettingsScreen()
+                      ? SettingsScreen(onOpenHome: () => _select(_homeTab))
                       : const SizedBox.shrink(),
                 ),
               ],

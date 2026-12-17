@@ -100,6 +100,13 @@ void main() {
     expect(find.text('Snapchat Spotlight'), findsOneWidget);
   });
 
+  testWidgets('General has a Check for Updates row', (tester) async {
+    await openSettings(tester);
+
+    expect(find.text('Check for Updates'), findsOneWidget);
+    expect(find.text('Look for a newer release of Unplug'), findsOneWidget);
+  });
+
   testWidgets('About & Support holds separate Donate and About rows',
       (tester) async {
     await openSettings(tester);

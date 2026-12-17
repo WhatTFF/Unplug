@@ -208,13 +208,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      // Still recorded as handed off after a resume means the user backed out
-      // of the system installer — a completed install would have restarted the
-      // app on the new version. Clearing it lets the banner offer the install
-      // again instead of claiming it is in progress. Cheap either way: the APK
-      // is in the cache, so a retry does not download anything.
-      if (_installHandedOff) {
-        setState(() => _installHandedOff = false);
+      // A dismissal only belongs to the visit that made it. Reopening the app
+      // must offer the update again, and a failed attempt should not leave
+      // stale error text behind. Still recorded as handed off means the user
+      // backed out of the system installer — clearing it lets the banner
+      // offer the install again instead of claiming it is in progress.
+      if (_dismissedVersion != null ||
+          _updateError != null ||
+          _installHandedOff) {
+        setState(() {
+          _dismissedVersion = null;
+          _updateError = null;
+          if (_installHandedOff) _installHandedOff = false;
+        });
       }
       _loadUsage();
       _checkUpdate();
@@ -241,6 +247,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _onExternalRefresh() {
     setState(() => _groups = _storage.loadGroups());
     _loadUsage();
+    // Settings may have just run a forced update check; refresh from the
+    // shared cache so an available update appears here without another request.
+    _checkUpdate();
   }
 
   Future<void> _loadUsage() async {
@@ -618,130 +627,179 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final bool downloading = progress != null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: GestureDetector(
-        onTap: () {
-          // A tap while bytes are moving must not start a second download.
-          if (downloading) return;
-          _startUpdateDownload();
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1C1C1E),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF0A84FF).withOpacity(0.3)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 36, height: 36,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0A84FF).withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(CupertinoIcons.cloud_download_fill, color: Color(0xFF0A84FF), size: 18),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1C1C1E),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFF0A84FF).withOpacity(0.3)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 36, height: 36,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0A84FF).withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Update v${_updateInfo!.latestVersion} available',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _bannerSubtitle(downloading),
-                          style: const TextStyle(color: Colors.white38, fontSize: 12),
-                        ),
-                      ],
-                    ),
+                  child: const Icon(CupertinoIcons.cloud_download_fill, color: Color(0xFF0A84FF), size: 18),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Update v${_updateInfo!.latestVersion} available',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _bannerSubtitle(downloading),
+                        style: const TextStyle(color: Colors.white38, fontSize: 12),
+                      ),
+                    ],
                   ),
-                  GestureDetector(
-                    onTap: () =>
-                        setState(() => _dismissedVersion = _updateInfo!.latestVersion),
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      child: const Icon(CupertinoIcons.clear_circled, color: Colors.white38, size: 18),
-                    ),
-                  ),
-                ],
-              ),
-              if (downloading) ...[
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    backgroundColor: Colors.white12,
-                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF0A84FF)),
+                ),
+                GestureDetector(
+                  onTap: () =>
+                      setState(() => _dismissedVersion = _updateInfo!.latestVersion),
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    child: const Icon(CupertinoIcons.clear_circled, color: Colors.white38, size: 18),
                   ),
                 ),
               ],
-              if (_updateError != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  _updateError!,
-                  style: const TextStyle(color: Color(0xFFFF9F0A), fontSize: 12, height: 1.3),
-                ),
-              ],
+            ),
+            if (downloading) ...[
               const SizedBox(height: 10),
-              // Each of these is its own tap target, nested inside the
-              // banner-wide download gesture. The inner recogniser wins the
-              // arena, so neither button ever also starts a download.
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _BannerButton(
-                    icon: CupertinoIcons.bag,
-                    label: 'Update via Orion Store',
-                    onTap: _openOrionStore,
-                  ),
-                  // Reachable whether or not something went wrong: the in-app
-                  // route can also be blocked by device policy, and a browser is
-                  // then the only way through.
-                  _BannerButton(
-                    icon: CupertinoIcons.arrow_down_doc,
-                    label: 'Install manually from web',
-                    onTap: _openReleasePage,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              // Orion has to ingest each release before listing it, so its
-              // copy of a brand-new version is normally a little behind. Said
-              // here, next to the button, because "the store still shows the
-              // old version" otherwise reads as the store being broken.
-              const Text(
-                'Orion Store can take a little while to list a new release — '
-                'this banner is the first place it appears.',
-                style: TextStyle(color: Colors.white30, fontSize: 11, height: 1.3),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  backgroundColor: Colors.white12,
+                  valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF0A84FF)),
+                ),
               ),
             ],
-          ),
+            if (_updateError != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _updateError!,
+                style: const TextStyle(color: Color(0xFFFF9F0A), fontSize: 12, height: 1.3),
+              ),
+            ],
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: CupertinoButton(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                color: const Color(0xFF0A84FF),
+                disabledColor: const Color(0xFF0A84FF).withOpacity(0.45),
+                borderRadius: BorderRadius.circular(10),
+                onPressed: downloading ? null : _startUpdateDownload,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(CupertinoIcons.cloud_download_fill, color: Colors.white, size: 16),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        _primaryUpdateLabel(downloading),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Row(
+              children: [
+                Expanded(child: Divider(color: Colors.white12, height: 1)),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(
+                    'OR UPDATE WITH',
+                    style: TextStyle(
+                      color: Colors.white30,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ),
+                Expanded(child: Divider(color: Colors.white12, height: 1)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: _BannerButton(
+                    icon: CupertinoIcons.bag,
+                    label: 'Orion Store',
+                    onTap: _openOrionStore,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _BannerButton(
+                    icon: CupertinoIcons.arrow_down_doc,
+                    label: 'Web download',
+                    onTap: _openReleasePage,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Orion Store may take a little while to list a new release.',
+              style: TextStyle(color: Colors.white30, fontSize: 11, height: 1.3),
+            ),
+          ],
         ),
       ),
     );
   }
 
+  String _primaryUpdateLabel(bool downloading) {
+    if (downloading) {
+      return 'Downloading… ${(_downloadProgress! * 100).round()}%';
+    }
+    if (_installHandedOff) return 'Confirm the install';
+    if (_awaitingInstallPermission) {
+      return 'Allow installs, then come back';
+    }
+    if (_updateError != null) return 'Try update again in app';
+    if (_downloadedApk != null &&
+        _downloadedVersion == _updateInfo?.latestVersion) {
+      return 'Install update in app';
+    }
+    return 'Update in app';
+  }
+
   String _bannerSubtitle(bool downloading) {
-    if (downloading) return 'Downloading… ${(_downloadProgress! * 100).round()}%';
+    if (downloading) return 'Downloading update…';
     if (_installHandedOff) return 'Confirm the install to finish';
     // Not an error, and not something to tap: the app is waiting for the user
     // to finish granting the permission in the screen that is already open.
     if (_awaitingInstallPermission) {
       return 'Allow installs for Unplug, then come back — the download is kept';
     }
-    if (_updateError != null) return 'Tap to try again';
+    if (_updateError != null) return 'Update failed — try again or use another option below';
     if (_downloadedApk != null && _downloadedVersion == _updateInfo?.latestVersion) {
-      return 'Tap to install the update';
+      return 'Downloaded — ready to install';
     }
-    return 'Tap to download and install';
+    return 'Install it here, or choose another option below';
   }
 
   Widget _buildStatCards() {
@@ -787,7 +845,8 @@ class _BannerButton extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: Colors.white24),
