@@ -12,8 +12,8 @@
   <a href="https://github.com/Nightcookie3954/Unplug/releases/latest">
     <img src="https://img.shields.io/badge/Download-APK-brightgreen?style=for-the-badge&logo=android" alt="Download APK">
   </a>
-  <a href="https://whattff.github.io/Unplug/">
-    <img src="https://img.shields.io/badge/Website-whattff.github.io%2FUnplug-blue?style=for-the-badge" alt="Website">
+  <a href="https://nightcookie3954.github.io/Unplug/">
+    <img src="https://img.shields.io/badge/Website-nightcookie3954.github.io%2FUnplug-blue?style=for-the-badge" alt="Website">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge&logo=gnu" alt="License: GPL-3.0">
@@ -166,7 +166,7 @@ blocked.
 
 **Your phone will warn you. That's expected, and it's about the app, not you.** Google Play Protect flags any app it hasn't seen before — Unplug is new and has almost no installs, so it has no reputation with Google. The warning means *"I don't know this app"*, **not** *"I found something bad"*.
 
-If that makes you uneasy, don't install it. That's a reasonable call. But know that the entire app is on [this page](https://github.com/WhatTFF/Unplug) — the Flutter UI in `lib/`, the enforcement code in `android/`, all of it. If you'd rather read it than trust it, that's the better order.
+If that makes you uneasy, don't install it. That's a reasonable call. But know that the entire app is on [this page](https://github.com/Nightcookie3954/Unplug) — the Flutter UI in `lib/`, the enforcement code in `android/`, all of it. If you'd rather read it than trust it, that's the better order.
 
 When you open it, it asks for three things. Here's what each one actually does:
 
@@ -335,8 +335,8 @@ The banner only shows when there's genuinely something newer, and you can dismis
 
 ## Support it
 
-Unplug is free, GPL-3.0, and has no ads, no account and no paid tier. It is
-built by one 17-year-old developer. If it has helped, you can chip in any
+Unplug is free, GPL-3.0, and has no ads, no account and no paid tier. It was originally
+built by one 17-year-old developer (WhatTFF). If the original app has helped, you can chip in any
 amount at **[ko-fi.com/whattff](https://ko-fi.com/whattff)**.
 
 That link is offered in four places, all of them dismissible and none of them a
@@ -356,7 +356,7 @@ Nothing is unlocked by donating and nothing is taken away for skipping it.
 ## Building it
 
 ```bash
-git clone https://github.com/WhatTFF/Unplug.git
+git clone https://github.com/Nightcookie3954/Unplug.git
 cd Unplug
 flutter pub get
 flutter build apk --release
