@@ -85,11 +85,11 @@ class UsageTracker {
   /// Returns cumulative usage for a group in minutes.
   Future<int> getGroupUsage(List<String> packageNames) async {
     final stats = await _today();
-    var total = 0;
+    var totalMs = 0;
     for (final pkg in packageNames) {
-      total += _toMinutes(stats[pkg.trim()]?.totalTimeInForeground);
+      totalMs += int.tryParse(stats[pkg.trim()]?.totalTimeInForeground ?? '') ?? 0;
     }
-    return total;
+    return totalMs ~/ 60000;
   }
 
   /// Foreground seconds per hour of the local clock (index 0 = 00:00–01:00)

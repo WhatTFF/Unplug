@@ -44,15 +44,15 @@ class _UnplugAppState extends State<UnplugApp> {
         final bannedFeature = args['bannedFeature'] as String?;
         final skipCountdown = args['skipCountdown'] == true;
         final context = navigatorKey.currentContext;
-        if (context != null) {
-          await AppClosureHandler().showLockScreen(
-            context,
-            appName as String,
-            bannedFeature: (bannedFeature != null && bannedFeature.isNotEmpty) ? bannedFeature : null,
-            skipCountdown: skipCountdown,
-          );
-          _channel.invokeMethod('lockScreenDismissed');
-        }
+        if (context == null) return false;
+        await AppClosureHandler().showLockScreen(
+          context,
+          appName as String,
+          bannedFeature: (bannedFeature != null && bannedFeature.isNotEmpty) ? bannedFeature : null,
+          skipCountdown: skipCountdown,
+        );
+        _channel.invokeMethod('lockScreenDismissed');
+        return true;
       }
     });
   }

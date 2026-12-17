@@ -277,6 +277,8 @@ class _WaitDurationSheetState extends State<_WaitDurationSheet> {
       // Recompute both wheels from the corrected total, because e.g. 0m05 and
       // 3m65 are both reachable and only one of them is the offending wheel.
       final corrected = total < _floor ? _floor : _ceiling;
+      final oldMinuteCtl = _minuteCtl;
+      final oldSecondCtl = _secondCtl;
       setState(() {
         _minutes = corrected ~/ 60;
         _seconds = corrected % 60;
@@ -285,6 +287,10 @@ class _WaitDurationSheetState extends State<_WaitDurationSheet> {
             : 'Maximum wait is 3 minutes 59 seconds';
         _minuteCtl = FixedExtentScrollController(initialItem: _minutes);
         _secondCtl = FixedExtentScrollController(initialItem: _seconds);
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        oldMinuteCtl?.dispose();
+        oldSecondCtl?.dispose();
       });
       return;
     }

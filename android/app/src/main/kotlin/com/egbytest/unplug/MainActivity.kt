@@ -87,13 +87,19 @@ class MainActivity : FlutterActivity() {
                 }
                 "getInstalledApps" -> {
                     val pm = packageManager
-                    val list = pm.getInstalledApplications(PackageManager.GET_META_DATA).mapNotNull {
-                        if (pm.getLaunchIntentForPackage(it.packageName) != null) {
-                            val sys = (it.flags and ApplicationInfo.FLAG_SYSTEM) != 0 && (it.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
-                            mapOf("name" to pm.getApplicationLabel(it).toString(), "packageName" to it.packageName, "isSystem" to if (sys) "true" else "false")
-                        } else null
-                    }
-                    result.success(list)
+                    Thread {
+                        try {
+                            val list = pm.getInstalledApplications(PackageManager.GET_META_DATA).mapNotNull {
+                                if (pm.getLaunchIntentForPackage(it.packageName) != null) {
+                                    val sys = (it.flags and ApplicationInfo.FLAG_SYSTEM) != 0 && (it.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
+                                    mapOf("name" to pm.getApplicationLabel(it).toString(), "packageName" to it.packageName, "isSystem" to if (sys) "true" else "false")
+                                } else null
+                            }
+                            runOnUiThread { result.success(list) }
+                        } catch (e: Exception) {
+                            runOnUiThread { result.error("GET_APPS_FAILED", e.message, null) }
+                        }
+                    }.start()
                 }
                 else -> result.notImplemented()
             }
@@ -263,9 +269,25 @@ class MainActivity : FlutterActivity() {
                     "appName" to app,
                     "bannedFeature" to feature,
                     "skipCountdown" to skipCountdown
-                ))
+                ), object : MethodChannel.Result {
+                    override fun success(result: Any?) {
+                        if (result == false) {
+                            if (attempts < 10) h.postDelayed({ trySend() }, 300)
+                            else lockScreenActive = false
+                        }
+                    }
+                    override fun error(code: String, msg: String?, details: Any?) {
+                        if (attempts < 10) h.postDelayed({ trySend() }, 300)
+                        else lockScreenActive = false
+                    }
+                    override fun notImplemented() {
+                        lockScreenActive = false
+                    }
+                })
             } else if (attempts < 10) {
                 h.postDelayed({ trySend() }, 300)
+            } else {
+                lockScreenActive = false
             }
         }
         h.postDelayed({ trySend() }, 200)

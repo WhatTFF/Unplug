@@ -212,7 +212,7 @@ class UsageAccessibilityService : AccessibilityService() {
                 onForegroundChanged(pkg)
             }
 
-            if (pkg == packageName || pkg.startsWith("com.android.") || pkg.startsWith("com.systemui")) return
+            if (pkg == packageName || pkg == "com.android.systemui" || pkg.startsWith("com.systemui")) return
 
             Log.i(TAG, "event: $pkg (type=$type)")
 
@@ -260,7 +260,7 @@ class UsageAccessibilityService : AccessibilityService() {
                     if (detectFeature(pkg, ban, className, windowTitle, sourceNode, tapEvent)) {
                         Log.i(TAG, "global ban: $banName in $pkg")
                         blockApp(pkg, "In-App Feature", banName)
-                        scheduleFeatureRecheck(pkg, keywordsOf(ban), "In-App Feature", banName)
+                        scheduleFeatureRecheck(pkg, keywordsOf(ban), "In-App Feature", banName, ban.optBoolean("requireSelectedTab", false))
                         return
                     }
                 }
@@ -301,7 +301,7 @@ class UsageAccessibilityService : AccessibilityService() {
                     if (detectFeature(pkg, ban, className, windowTitle, sourceNode, tapEvent)) {
                         Log.i(TAG, "ban (feature): $banName in $pkg ($groupName)")
                         blockApp(pkg, groupName, banName)
-                        scheduleFeatureRecheck(pkg, keywordsOf(ban), groupName, banName)
+                        scheduleFeatureRecheck(pkg, keywordsOf(ban), groupName, banName, ban.optBoolean("requireSelectedTab", false))
                         return
                     }
                 }
@@ -632,8 +632,8 @@ class UsageAccessibilityService : AccessibilityService() {
             val windowList = windows ?: emptyList()
             for (w in windowList) {
                 val root = w.root ?: continue
-                val rootPkg = root.packageName?.toString()?.trim() ?: continue
-                if (rootPkg != pkg) { root.recycle(); continue }
+                val rootPkg = root.packageName?.toString()?.trim()
+                if (rootPkg == null || rootPkg != pkg) { root.recycle(); continue }
                 val found = scanNodeTree(root, keywords, requireSelected)
                 root.recycle()
                 if (found) return true
@@ -661,6 +661,7 @@ class UsageAccessibilityService : AccessibilityService() {
     private var recheckGroup = ""
     private var recheckFeature = ""
     private var recheckKeywords: List<String>? = null
+    private var recheckRequireSelected = false
 
     // ─── Limit deadline ───────────────────────────────────────────
     //
@@ -774,13 +775,20 @@ class UsageAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun scheduleFeatureRecheck(pkg: String, keywords: List<String>, group: String, feature: String) {
+    private fun scheduleFeatureRecheck(
+        pkg: String,
+        keywords: List<String>,
+        group: String,
+        feature: String,
+        requireSelected: Boolean = false,
+    ) {
         recheckHandler.removeCallbacksAndMessages(null)
         recheckAttempts = 0
         recheckPkg = pkg
         recheckGroup = group
         recheckFeature = feature
         recheckKeywords = keywords
+        recheckRequireSelected = requireSelected
         recheckHandler.postDelayed(featureRecheck, 400)
     }
 
@@ -789,7 +797,7 @@ class UsageAccessibilityService : AccessibilityService() {
             val keywords = recheckKeywords
             if (keywords.isNullOrEmpty()) return
             try {
-                if (scanVisibleTrees(recheckPkg, keywords)) {
+                if (scanVisibleTrees(recheckPkg, keywords, recheckRequireSelected)) {
                     Log.i(TAG, "recheck #$recheckAttempts: still on $recheckFeature — backing out")
                     blockApp(recheckPkg, recheckGroup, recheckFeature)
                     if (recheckAttempts < 2) {
@@ -961,9 +969,12 @@ class UsageAccessibilityService : AccessibilityService() {
         var levels = 0
         while (current != null && levels < 8) {
             val selected = current.isSelected
+            if (selected) {
+                current.recycle()
+                return true
+            }
             val next = try { current.parent } catch (_: Exception) { null }
             current.recycle()
-            if (selected) return true
             current = next
             levels++
         }
@@ -1284,7 +1295,10 @@ class UsageAccessibilityService : AccessibilityService() {
         return try {
             val list = windows ?: return false
             for (w in list) {
-                if (w.root?.packageName?.toString()?.trim() == pkg) return true
+                val root = w.root ?: continue
+                val rootPkg = root.packageName?.toString()?.trim()
+                root.recycle()
+                if (rootPkg == pkg) return true
             }
             false
         } catch (_: Exception) {
@@ -1322,6 +1336,7 @@ class UsageAccessibilityService : AccessibilityService() {
         if (lastAlertCheck[groupName] == stamp) return
 
         val remaining = limit - used
+        if (remaining <= 0) return
         val firedKey = "flutter.time_alerts_fired_${groupName.hashCode()}_$day"
         val already = prefs.getStringSet(firedKey, emptySet())?.toMutableSet() ?: mutableSetOf()
 
@@ -1786,7 +1801,23 @@ class UsageAccessibilityService : AccessibilityService() {
         return super.onKeyEvent(event)
     }
 
+    private val screenOffReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+                endBreakSession("screen off")
+                lastForegroundPkg = ""
+                gateShownFor = ""
+            }
+        }
+    }
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        registerReceiver(screenOffReceiver, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF))
+    }
+
     override fun onDestroy() {
+        try { unregisterReceiver(screenOffReceiver) } catch (_: Exception) {}
         recheckHandler.removeCallbacksAndMessages(null)
         deadlineHandler.removeCallbacksAndMessages(null)
         breakHandler.removeCallbacksAndMessages(null)
@@ -1814,7 +1845,9 @@ class UsageAccessibilityService : AccessibilityService() {
             val windowList = windows ?: emptyList()
             for (w in windowList) {
                 val root = w.root ?: continue
-                val p = root.packageName?.toString()?.trim() ?: continue
+                val p = root.packageName?.toString()?.trim()
+                root.recycle()
+                if (p == null) continue
                 val group = pkgToGroup[p] ?: continue
                 val name = group.optString("name", "")
                 val limit = group.optInt("timeLimitMinutes", 0)

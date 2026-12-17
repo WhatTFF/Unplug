@@ -251,23 +251,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (_usageMinutes.isEmpty) setState(() => _loading = true);
     Map<String, int> usage = {};
     int total = 0;
-    for (var group in _groups) {
-      final groupUsage = await _tracker.getGroupUsage(group.packageNames);
-      usage[group.name] = groupUsage;
-      total += groupUsage;
+    try {
+      final uniquePackages = <String>{};
+      for (var group in _groups) {
+        final groupUsage = await _tracker.getGroupUsage(group.packageNames);
+        usage[group.name] = groupUsage;
+        uniquePackages.addAll(group.packageNames.map((p) => p.trim()));
+      }
+      total = await _tracker.getGroupUsage(uniquePackages.toList());
+      if (!mounted) return;
+
+      final today = _storage.dayKey(DateTime.now());
+      await _storage.saveDailyEntry(today, total);
+      await _storage.saveGroupDailyEntry(today, usage);
+
+      if (!mounted) return;
+      setState(() {
+        _usageMinutes = usage;
+        _totalMinutesToday = total;
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
     }
-    if (!mounted) return;
-
-    final today = _storage.dayKey(DateTime.now());
-    await _storage.saveDailyEntry(today, total);
-    await _storage.saveGroupDailyEntry(today, usage);
-
-    if (!mounted) return;
-    setState(() {
-      _usageMinutes = usage;
-      _totalMinutesToday = total;
-      _loading = false;
-    });
   }
 
   int get _totalLimitMinutes =>
@@ -358,7 +364,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                   context: context,
                                   builder: (ctx) => CupertinoActionSheet(
                                     title: Text(group.name),
-                                    message: Text('${_fmt(bonusMinutes * 60)} bonus time remaining', style: const TextStyle(color: Color(0xFF30D158), fontSize: 12)),
+                                    message: Text('${_fmt(bonusMinutes)} bonus time remaining', style: const TextStyle(color: Color(0xFF30D158), fontSize: 12)),
                                     actions: [
                                       CupertinoActionSheetAction(
                                         child: const Text('Get More Bonus Time'),
@@ -403,7 +409,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                       context: context,
                                       builder: (ctx) => CupertinoAlertDialog(
                                         title: const Text('Remove Bonus Time'),
-                                        content: Text('Remove ${_fmt(bonusMinutes * 60)} bonus time from "${group.name}"?'),
+                                        content: Text('Remove ${_fmt(bonusMinutes)} bonus time from "${group.name}"?'),
                                         actions: [
                                           CupertinoDialogAction(
                                             child: const Text('Cancel'),

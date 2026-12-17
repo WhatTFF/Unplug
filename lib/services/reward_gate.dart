@@ -155,7 +155,7 @@ class _WaitDialogState extends State<_WaitDialog> with WidgetsBindingObserver {
         return;
       }
 
-      if (_remaining > 0) {
+      if (_remaining > 1) {
         setState(() => _remaining--);
       } else {
         _timer.cancel();
