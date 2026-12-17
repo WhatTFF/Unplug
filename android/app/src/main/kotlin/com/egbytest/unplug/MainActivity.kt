@@ -87,13 +87,15 @@ class MainActivity : FlutterActivity() {
                 }
                 "getInstalledApps" -> {
                     val pm = packageManager
-                    val list = pm.getInstalledApplications(PackageManager.GET_META_DATA).mapNotNull {
-                        if (pm.getLaunchIntentForPackage(it.packageName) != null) {
-                            val sys = (it.flags and ApplicationInfo.FLAG_SYSTEM) != 0 && (it.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
-                            mapOf("name" to pm.getApplicationLabel(it).toString(), "packageName" to it.packageName, "isSystem" to if (sys) "true" else "false")
-                        } else null
-                    }
-                    result.success(list)
+                    Thread {
+                        val list = pm.getInstalledApplications(PackageManager.GET_META_DATA).mapNotNull {
+                            if (pm.getLaunchIntentForPackage(it.packageName) != null) {
+                                val sys = (it.flags and ApplicationInfo.FLAG_SYSTEM) != 0 && (it.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
+                                mapOf("name" to pm.getApplicationLabel(it).toString(), "packageName" to it.packageName, "isSystem" to if (sys) "true" else "false")
+                            } else null
+                        }
+                        runOnUiThread { result.success(list) }
+                    }.start()
                 }
                 else -> result.notImplemented()
             }
@@ -248,9 +250,6 @@ class MainActivity : FlutterActivity() {
         lockScreenActive = true
         window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
         window.addFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Settings.canDrawOverlays(this)) {
-            window.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
-        }
 
         // retry method channel up to 3s
         var attempts = 0
@@ -263,9 +262,25 @@ class MainActivity : FlutterActivity() {
                     "appName" to app,
                     "bannedFeature" to feature,
                     "skipCountdown" to skipCountdown
-                ))
+                ), object : MethodChannel.Result {
+                    override fun success(result: Any?) {
+                        if (result == false) {
+                            if (attempts < 10) h.postDelayed({ trySend() }, 300)
+                            else lockScreenActive = false
+                        }
+                    }
+                    override fun error(code: String, msg: String?, details: Any?) {
+                        if (attempts < 10) h.postDelayed({ trySend() }, 300)
+                        else lockScreenActive = false
+                    }
+                    override fun notImplemented() {
+                        lockScreenActive = false
+                    }
+                })
             } else if (attempts < 10) {
                 h.postDelayed({ trySend() }, 300)
+            } else {
+                lockScreenActive = false
             }
         }
         h.postDelayed({ trySend() }, 200)

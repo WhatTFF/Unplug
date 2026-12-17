@@ -190,7 +190,7 @@ mixin SettingsChallenge<T extends StatefulWidget> on State<T> {
           );
         },
       ),
-    );
+    ).then((_) => ctrl.dispose());
   }
 }
 

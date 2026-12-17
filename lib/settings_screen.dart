@@ -148,7 +148,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           ),
         ],
       ),
-    );
+    ).then((_) => controller.dispose());
   }
 
   // ─── Daily Reset ──────────────────────────────────────────────────────────

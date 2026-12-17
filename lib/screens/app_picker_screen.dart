@@ -189,14 +189,20 @@ class _AppPickerScreenState extends State<AppPickerScreen> {
         border: null,
         trailing: CupertinoButton(
           padding: EdgeInsets.zero,
-          onPressed: () {
-            // Only keep selected apps that actually exist on the device
-            final existingPackages = <String>{};
-            existingPackages.addAll(_userApps.map((a) => a['packageName']!));
-            existingPackages.addAll(_systemApps.map((a) => a['packageName']!));
-            final validSelected = _selected.where((p) => existingPackages.contains(p)).toList();
-            Navigator.of(context).pop(validSelected);
-          },
+          onPressed: _loading
+              ? null
+              : () {
+                  // Only keep selected apps that actually exist on the device
+                  final existingPackages = <String>{};
+                  existingPackages.addAll(_userApps.map((a) => a['packageName']!));
+                  existingPackages.addAll(_systemApps.map((a) => a['packageName']!));
+                  if (existingPackages.isEmpty) {
+                    Navigator.of(context).pop();
+                    return;
+                  }
+                  final validSelected = _selected.where((p) => existingPackages.contains(p)).toList();
+                  Navigator.of(context).pop(validSelected);
+                },
           child: const Text(
             'Done',
             style: TextStyle(

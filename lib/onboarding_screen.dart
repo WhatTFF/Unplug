@@ -62,8 +62,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> with WidgetsBinding
   Future<void> _continueToApp() async {
     await StorageService().setOnboardingComplete();
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(
+    Navigator.of(context).pushAndRemoveUntil(
       CupertinoPageRoute(builder: (_) => const RootScreen()),
+      (_) => false,
     );
   }
 

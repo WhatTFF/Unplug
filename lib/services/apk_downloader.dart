@@ -62,7 +62,9 @@ class ApkDownloader {
       var received = 0;
       var head = <int>[];
       try {
-        await for (final chunk in response.stream) {
+        await for (final chunk in response.stream.timeout(
+          const Duration(seconds: 60),
+        )) {
           if (head.length < 4) {
             head.addAll(chunk.take(4 - head.length));
           }

@@ -624,6 +624,14 @@ class StorageService {
   Future<void> saveDailyEntry(String date, int minutes) async {
     final history = loadDailyHistory();
     history[date] = minutes;
+    if (history.length > maxHistoryDays) {
+      final cutoff = _dayStart(DateTime.now())
+          .subtract(const Duration(days: maxHistoryDays));
+      history.removeWhere((d, _) {
+        final parsed = DateTime.tryParse(d);
+        return parsed != null && parsed.isBefore(cutoff);
+      });
+    }
     await _prefs?.setString(_dailyHistoryKey, jsonEncode(history));
   }
 

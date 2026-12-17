@@ -478,31 +478,29 @@ class _GroupSettingsScreenState extends State<GroupSettingsScreen>
 
   void _removeBonus() {
     final int bonus = _bonusSeconds;
-    confirmChange(() {
-      showCupertinoDialog(
-        context: context,
-        builder: (ctx) => CupertinoAlertDialog(
-          title: const Text('Remove Bonus Time'),
-          content: Text(
-              'Remove ${formatSeconds(bonus)} bonus time from "${_group.name}"?'),
-          actions: [
-            CupertinoDialogAction(
-              child: const Text('Cancel'),
-              onPressed: () => Navigator.pop(ctx),
-            ),
-            CupertinoDialogAction(
-              isDestructiveAction: true,
-              child: const Text('Remove'),
-              onPressed: () async {
-                await _storage.resetBonusSeconds(_group.name);
-                if (ctx.mounted) Navigator.pop(ctx);
-                await _loadUsage();
-              },
-            ),
-          ],
-        ),
-      );
-    });
+    showCupertinoDialog(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: const Text('Remove Bonus Time'),
+        content: Text(
+            'Remove ${formatSeconds(bonus)} bonus time from "${_group.name}"?'),
+        actions: [
+          CupertinoDialogAction(
+            child: const Text('Cancel'),
+            onPressed: () => Navigator.pop(ctx),
+          ),
+          CupertinoDialogAction(
+            isDestructiveAction: true,
+            child: const Text('Remove'),
+            onPressed: () async {
+              await _storage.resetBonusSeconds(_group.name);
+              if (ctx.mounted) Navigator.pop(ctx);
+              await _loadUsage();
+            },
+          ),
+        ],
+      ),
+    );
   }
 
   void _deleteGroup() async {
