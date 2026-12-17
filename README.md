@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <strong>Version 3.0.0</strong> · Android 7.0+ · Free · Open source · No accounts
+  <strong>Version 3.0.1</strong> · Android 7.0+ · Free · Open source · No accounts
 </p>
 
 ---
@@ -63,7 +63,7 @@ There's no Play Store listing. Get the APK from the
 [releases page](https://github.com/WhatTFF/Unplug/releases/latest), or install it from the
 [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=unplug).
 
-**3.0.0 is the current release, and the in-app banner will offer it.** The
+**3.0.1 is the current release, and the in-app banner will offer it.** The
 update banner has two extra buttons besides tap-to-update:
 
 - **Update via Orion Store** opens the
@@ -83,15 +83,17 @@ downloaded. Nothing needs downloading twice. If the install genuinely fails,
 the banner says so and offers a retry rather than quietly sending you to a
 browser.
 
-## What's new in 3.0.0
+## What's new in 3.0.1
 
-Unplug 3.0.0 refreshes the interface with a floating **Statistics | Home | Settings** tab bar, draggable page transitions, dedicated settings pages for app groups, and an expanded Statistics view with local usage history and charts. The app remains private by design: usage data stays on your device.
+Unplug 3.0.1 is a bug-fix release built on the 3.0.0 UI refresh: the floating **Statistics | Home | Settings** tab bar, per-group settings pages, and local usage history and charts. The app remains private by design: usage data stays on your device.
+
+Fixes include Android accessibility handling for system and Google apps, selected-tab rechecks, screen-off session and gate resets, lock-screen reliability, background app-list loading, bonus-time formatting, shared-app total usage counting, update download timeouts, reward countdown timing, history pruning, and app-picker selection safety.
 
 For installation details, see [Install it](#install-it). For the complete version history, visit the [GitHub releases](https://github.com/WhatTFF/Unplug/releases).
 
 
 
-- Android 7.0 or newer
+- Android 7.0 or newer (minSdk 24)
 - ~52 MB
 - You'll need to allow your browser to "install unknown apps"
 
