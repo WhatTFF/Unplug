@@ -83,96 +83,13 @@ downloaded. Nothing needs downloading twice. If the install genuinely fails,
 the banner says so and offers a retry rather than quietly sending you to a
 browser.
 
-**3.0.0 is a UI/UX refresh.** The app now centres on a floating three-tab bar —
-**Statistics | Home | Settings** — with Home in the middle as the default
-screen. Tapping a tab slides the page in step with the blue bubble, and
-dragging the bubble drags the page with it. Settings is an index now: a group
-opens its own page for its limit, apps, open gate, break reminder, time alerts,
-bonus time and delete, while tab blockers, rewards, daily reset, settings lock,
-About & Support and Contribute live on their own rows. Statistics shows a
-local-only notice, an overview (today, 7-day average, 30-day average, peak
-time, worst day, all time), a daily bar chart with a 7/30-day toggle and
-tap-for-detail popups, eight-week averages, per-group cards and a day-by-day
-breakdown, plus a Support Unplug card. About & Support has separate Donate,
-Contribute and About rows; About adds Orion Store and About me links alongside
-Open Source, Contact & Feedback and Version. Donation copy everywhere notes the
-lone 17-year-old developer. Screenshots in the README and on the website are
-refreshed for this release.
-Everything from 2.5.4 is included.
+## What's new in 3.0.0
 
-**2.5.4 drags the page with the bubble.** Dragging the floating bubble along
-the bar now drags the tab page animation with it: the incoming page follows the
-finger continuously, and releasing snaps both the bubble and the page to the
-nearest tab. Releasing on the same tab animates the partially dragged page back.
-Everything from 2.5.3 is included.
+Unplug 3.0.0 refreshes the interface with a floating **Statistics | Home | Settings** tab bar, draggable page transitions, dedicated settings pages for app groups, and an expanded Statistics view with local usage history and charts. The app remains private by design: usage data stays on your device.
 
-**2.5.3 moves Contribute out of the donate page.** The **Contribute** row —
-code and issues on GitHub — is now its own button in **Settings → About &
-Support**, alongside Donate and About, instead of a section under the donation
-links. The Donate page is just donations now. Everything from 2.5.2 is
-included.
+For installation details, see [Install it](#install-it). For the complete version history, visit the [GitHub releases](https://github.com/WhatTFF/Unplug/releases).
 
-**2.5.2 tidies settings and support.** The settings **ABOUT & SUPPORT** section
-now has separate **Donate** and **About** rows. The About page gains an **Orion
-Store** button and an **About me** row that opens the developer's GitHub page,
-beside the existing source, contact and version rows. The donate copy across
-the app — Settings, About, the Statistics page, the wait screen and the
-one-week prompt — now notes that Unplug is built by one 17-year-old solo
-developer. The Statistics page also has a **Support Unplug** card with a Donate
-button at the bottom. Everything from 2.5.1 is included.
 
-**2.5.1 polishes the Statistics tab.** The tabs now read **Statistics | Home |
-Settings**, with Home still the middle tab and the default screen, and switching
-tabs slides the page across in step with the floating bubble instead of swapping
-instantly. "Best day" is renamed **Worst day** — it is the day with the highest
-screen time, not the lowest — and the streak tile is replaced with **Peak
-time**, the busiest two-hour window across recorded days (for example
-14:00–16:00), read from Android's usage events. The daily chart's 30-day axis
-prints real dates instead of clipped day numbers, and tapping any bar opens a
-popup with that day's exact date, total screen time and per-group breakdown.
-Everything from 2.5.0 is included.
-
-**2.5.0 adds a Statistics tab.** A third destination now sits between **Home**
-and **Settings**: Home is still the default screen and works as before. The
-Statistics page reads the screen-time history stored on the phone — nothing is
-uploaded anywhere, as the notice at the top says — and shows today's total, the
-7-day and 30-day averages, the current streak, the best day, the all-time
-total and days tracked. Below those are a daily bar chart with a 7-day/30-day
-toggle, an eight-week daily-average chart, a card per group with its limit,
-averages, best day and last-seven-day sparkline, and a day-by-day breakdown
-split by group. When no usage has been recorded yet, the page says **No data
-yet** instead of drawing an empty graph. The floating bar now has three tabs,
-and its blue selection bubble slides between them; it can also be dragged along
-the bar and snaps to whichever tab it is dropped on. The new per-group history
-starts recording with this build, so days from before it only carry the total.
-Everything from 2.4.0 is included.
-
-**2.4.0 rebuilds the settings flow.** The "Manage App Groups" button at the
-bottom of the dashboard is gone; a floating bar switches between **Home** and
-**Settings** instead. Settings is an index now — app groups, in-app tab
-blockers, rewards, daily reset, settings lock, about — and tapping a group opens
-its own page with its limit, its apps, the open gate, the break reminder, the
-time alerts, its bonus time and delete. Every change saves the moment it is
-made, so the Save button is gone with it. The wait-or-type gate is unchanged and
-still guards only the direction that loosens something.
-Everything from 2.3.4 is included.
-
-**2.3.4 fixed the first-update flow.** Before this, granting that "install
-unknown apps" permission and coming back was reported as a failed install, with
-a link to the release page as the only way out. Now the app notices the grant,
-continues the install it was already holding, and keeps the download instead of
-starting it again. A real failure says "install failed — tap to try again" and
-sits next to **Install manually from web**, so the browser is a choice rather
-than a dead end. The wait dialog's watch-shop promo is gone; the only link on it
-is the [Ko-fi donation page](https://ko-fi.com/whattff). A week after the first
-launch, Unplug asks once whether it has helped — one prompt, never again.
-Everything from 2.3.3 is included.
-
-**2.3.3 fixed:** Snapchat opening a chat no longer gets blocked as Spotlight.
-Snapchat added a "Spotlight" button in the top chat bar, and the blocker was
-matching its text even though it isn't the active tab. Blockers only match the
-selected/active tab, so chats stay open while the real Spotlight tab still gets
-blocked.
 
 - Android 7.0 or newer
 - ~52 MB
