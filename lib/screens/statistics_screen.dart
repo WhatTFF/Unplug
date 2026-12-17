@@ -67,14 +67,22 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     var total = 0;
     var unavailable = false;
 
+    final uniquePackages = <String>{};
     for (final group in groups) {
       try {
         final minutes = await _tracker.getGroupUsage(group.packageNames);
         usage[group.name] = minutes;
-        total += minutes;
+        uniquePackages.addAll(group.packageNames.map((p) => p.trim()));
       } catch (_) {
         // Usage access can be revoked while the app is open. The history on
         // disk is still valid, so show that rather than an error page.
+        unavailable = true;
+      }
+    }
+    if (!unavailable && uniquePackages.isNotEmpty) {
+      try {
+        total = await _tracker.getGroupUsage(uniquePackages.toList());
+      } catch (_) {
         unavailable = true;
       }
     }

@@ -252,11 +252,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     Map<String, int> usage = {};
     int total = 0;
     try {
+      final uniquePackages = <String>{};
       for (var group in _groups) {
         final groupUsage = await _tracker.getGroupUsage(group.packageNames);
         usage[group.name] = groupUsage;
-        total += groupUsage;
+        uniquePackages.addAll(group.packageNames.map((p) => p.trim()));
       }
+      total = await _tracker.getGroupUsage(uniquePackages.toList());
       if (!mounted) return;
 
       final today = _storage.dayKey(DateTime.now());
