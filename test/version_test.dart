@@ -175,6 +175,16 @@ void main() {
       expect(show(avail('1.1.3'), '1.1.3'), isFalse);
       expect(show(avail('1.1.3'), '1.1.3'), isFalse);
     });
+
+    test('current release info drives the manual reinstall banner', () {
+      final info = UpdateChecker.currentReleaseInfo();
+      expect(info.isAvailable, isTrue);
+      expect(info.latestVersion, AppVersion.name);
+      expect(info.downloadUrl, contains('/tag/v${AppVersion.name}'));
+      expect(info.apkUrl, contains('/releases/download/v${AppVersion.name}/app-release.apk'));
+      expect(show(info, null), isTrue);
+      expect(show(info, AppVersion.name), isFalse);
+    });
   });
 
   group('release payload parsing', () {

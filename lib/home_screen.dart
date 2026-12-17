@@ -14,6 +14,7 @@ import 'services/storage_service.dart';
 import 'services/update_checker.dart';
 import 'services/apk_downloader.dart';
 import 'models/app_group.dart';
+import 'generated/app_version.dart';
 
 class HomeScreen extends StatefulWidget {
   /// Bumped by the tab shell when this tab becomes visible again.
@@ -24,7 +25,15 @@ class HomeScreen extends StatefulWidget {
   /// would otherwise be stale until the minute timer fired.
   final ValueListenable<int>? refresh;
 
-  const HomeScreen({Key? key, this.refresh}) : super(key: key);
+  /// Bumped from Settings when the user asks to show the banner for a
+  /// reinstall of the current release.
+  final ValueListenable<int>? manualUpdateBanner;
+
+  const HomeScreen({
+    Key? key,
+    this.refresh,
+    this.manualUpdateBanner,
+  }) : super(key: key);
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -41,6 +50,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late List<AppGroup> _groups;
   UpdateInfo? _updateInfo;
   String? _dismissedVersion;
+  bool _showingReinstallBanner = false;
 
   // In-app update state. null progress means "not downloading"; the banner
   // otherwise has no way to tell a real download from the old "tap and hope"
@@ -69,6 +79,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _groups = _storage.loadGroups();
     widget.refresh?.addListener(_onExternalRefresh);
+    widget.manualUpdateBanner?.addListener(_onManualUpdateBanner);
     _loadUsage();
     _refreshTimer = Timer.periodic(const Duration(seconds: 60), (_) => _loadUsage());
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -91,9 +102,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // awaiting in main(), which the first render raced; that is gone.
     final UpdateInfo info = await UpdateChecker.check();
     if (!mounted) return;
+    if (!info.isAvailable && _showingReinstallBanner) return;
     setState(() {
       if (info.isAvailable) {
         _updateInfo = info;
+        _showingReinstallBanner = false;
         // A newer release than the one they dismissed is a new thing to
         // acknowledge, so the banner comes back.
         if (_dismissedVersion != null &&
@@ -103,7 +116,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       } else {
         _updateInfo = null;
         _dismissedVersion = null;
+        _showingReinstallBanner = false;
       }
+    });
+  }
+
+  /// Settings asked to force the banner open for a reinstall of this release.
+  void _onManualUpdateBanner() {
+    if (!mounted) return;
+    setState(() {
+      _updateInfo = UpdateChecker.currentReleaseInfo();
+      _showingReinstallBanner = true;
+      _dismissedVersion = null;
+      _updateError = null;
     });
   }
 
@@ -199,6 +224,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     widget.refresh?.removeListener(_onExternalRefresh);
+    widget.manualUpdateBanner?.removeListener(_onManualUpdateBanner);
     _refreshTimer?.cancel();
     _updateCheckTimer?.cancel();
     super.dispose();
@@ -622,9 +648,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  bool get _isReinstallBanner =>
+      _updateInfo?.latestVersion == AppVersion.name;
+
   Widget _buildUpdateBanner() {
     final double? progress = _downloadProgress;
     final bool downloading = progress != null;
+    final bool reinstall = _isReinstallBanner;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Container(
@@ -653,7 +683,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Update v${_updateInfo!.latestVersion} available',
+                        reinstall
+                            ? 'Reinstall v${_updateInfo!.latestVersion}'
+                            : 'Update v${_updateInfo!.latestVersion} available',
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14),
                       ),
                       const SizedBox(height: 2),
@@ -665,8 +697,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                 ),
                 GestureDetector(
-                  onTap: () =>
-                      setState(() => _dismissedVersion = _updateInfo!.latestVersion),
+                  onTap: () => setState(() {
+                    _dismissedVersion = _updateInfo!.latestVersion;
+                    _showingReinstallBanner = false;
+                  }),
                   child: Container(
                     padding: const EdgeInsets.all(6),
                     child: const Icon(CupertinoIcons.clear_circled, color: Colors.white38, size: 18),
@@ -782,9 +816,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (_updateError != null) return 'Try update again in app';
     if (_downloadedApk != null &&
         _downloadedVersion == _updateInfo?.latestVersion) {
-      return 'Install update in app';
+      return _isReinstallBanner
+          ? 'Reinstall update in app'
+          : 'Install update in app';
     }
-    return 'Update in app';
+    return _isReinstallBanner ? 'Reinstall in app' : 'Update in app';
   }
 
   String _bannerSubtitle(bool downloading) {
@@ -799,7 +835,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (_downloadedApk != null && _downloadedVersion == _updateInfo?.latestVersion) {
       return 'Downloaded — ready to install';
     }
-    return 'Install it here, or choose another option below';
+    return _isReinstallBanner
+        ? 'Reinstall this version here, or use another option below'
+        : 'Install it here, or choose another option below';
   }
 
   Widget _buildStatCards() {

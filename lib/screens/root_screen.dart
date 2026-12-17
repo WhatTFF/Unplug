@@ -43,6 +43,9 @@ class _RootScreenState extends State<RootScreen> {
   /// tab has to reach the per-group cards.
   final ValueNotifier<int> _statisticsRefresh = ValueNotifier<int>(0);
 
+  /// Bumped when Settings asks to force the update banner for a reinstall.
+  final ValueNotifier<int> _manualUpdateBanner = ValueNotifier<int>(0);
+
   @override
   void initState() {
     super.initState();
@@ -54,6 +57,7 @@ class _RootScreenState extends State<RootScreen> {
     _pageController.dispose();
     _homeRefresh.dispose();
     _statisticsRefresh.dispose();
+    _manualUpdateBanner.dispose();
     super.dispose();
   }
 
@@ -125,10 +129,21 @@ class _RootScreenState extends State<RootScreen> {
                       ? StatisticsScreen(refresh: _statisticsRefresh)
                       : const SizedBox.shrink(),
                 ),
-                _KeepAlivePage(child: HomeScreen(refresh: _homeRefresh)),
+                _KeepAlivePage(
+                  child: HomeScreen(
+                    refresh: _homeRefresh,
+                    manualUpdateBanner: _manualUpdateBanner,
+                  ),
+                ),
                 _KeepAlivePage(
                   child: _settingsVisited
-                      ? SettingsScreen(onOpenHome: () => _select(_homeTab))
+                      ? SettingsScreen(
+                          onOpenHome: () => _select(_homeTab),
+                          onShowUpdateBanner: () {
+                            _manualUpdateBanner.value++;
+                            _select(_homeTab);
+                          },
+                        )
                       : const SizedBox.shrink(),
                 ),
               ],

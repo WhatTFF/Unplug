@@ -62,6 +62,15 @@ class UpdateChecker {
 
   static const String _userAgent = 'Unplug/${AppVersion.full}';
 
+  /// Update info for the running release, used by the manual "reinstall"
+  /// option in Settings when no newer version is available.
+  static UpdateInfo currentReleaseInfo() => const UpdateInfo(
+        latestVersion: _currentVersion,
+        downloadUrl:
+            'https://github.com/WhatTFF/Unplug/releases/tag/v$_currentVersion',
+        isAvailable: true,
+      );
+
   /// Shortest gap between real network lookups.
   ///
   /// The dashboard checked on every app resume, and GitHub's unauthenticated

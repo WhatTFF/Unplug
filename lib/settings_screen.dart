@@ -30,7 +30,15 @@ class SettingsScreen extends StatefulWidget {
   /// Opens the Home tab after an available update is found here.
   final VoidCallback? onOpenHome;
 
-  const SettingsScreen({Key? key, this.onOpenHome}) : super(key: key);
+  /// Forces the Home update banner open so the current release can be
+  /// reinstalled even when no newer release exists.
+  final VoidCallback? onShowUpdateBanner;
+
+  const SettingsScreen({
+    Key? key,
+    this.onOpenHome,
+    this.onShowUpdateBanner,
+  }) : super(key: key);
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -210,20 +218,31 @@ class _SettingsScreenState extends State<SettingsScreen>
       return;
     }
 
-    await showCupertinoDialog<void>(
+    final showBanner = await showCupertinoDialog<bool>(
       context: context,
       builder: (ctx) => CupertinoAlertDialog(
         title: const Text('Up to date'),
         content: const Text('Unplug ${AppVersion.name} is the latest version.'),
         actions: [
           CupertinoDialogAction(
+            child: const Text('Close'),
+            onPressed: () => Navigator.pop(ctx, false),
+          ),
+          CupertinoDialogAction(
             isDefaultAction: true,
-            child: const Text('OK'),
-            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Show update banner and reinstall update'),
+            onPressed: () => Navigator.pop(ctx, true),
           ),
         ],
       ),
     );
+    if (showBanner == true && mounted) {
+      if (widget.onShowUpdateBanner != null) {
+        widget.onShowUpdateBanner!.call();
+      } else {
+        widget.onOpenHome?.call();
+      }
+    }
   }
 
   // ─── Daily Reset ──────────────────────────────────────────────────────────
