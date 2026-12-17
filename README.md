@@ -417,7 +417,7 @@ working while the app is closed.
 
 ## License
 
-Unplug is free software under the **GNU General Public License, version 3.0
+Unplug is free software under the **GNU General Public License, version 3.01
 only**. See [LICENSE](LICENSE) for the full text.
 
 You can read it, build it, change it, and share it. If you distribute a changed
