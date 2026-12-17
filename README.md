@@ -9,8 +9,7 @@
 </p>
 
 <p align="center">
-<a href="https://rookieenough.github.io/Orion-Data/app/?id=unplug"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" alt="Get it on Orion Store" width="180"></a>
-  <a href="https://github.com/WhatTFF/Unplug/releases/latest">
+  <a href="https://github.com/Nightcookie3954/Unplug/releases/latest">
     <img src="https://img.shields.io/badge/Download-APK-brightgreen?style=for-the-badge&logo=android" alt="Download APK">
   </a>
   <a href="https://whattff.github.io/Unplug/">
@@ -19,13 +18,10 @@
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge&logo=gnu" alt="License: GPL-3.0">
   </a>
-  <a href="https://hub.xerj.org/contributors/WhatTFF">
-    <img src="https://hub.xerj.org/contributors/WhatTFF/badge.svg" alt="XERJ Corpus Hub contributor">
-  </a>
 </p>
 
 <p align="center">
-  <strong>Version 3.0.0</strong> · Android 7.0+ · Free · Open source · No accounts
+  <strong>Version 3.0.1</strong> · Android 7.0+ · Free · Open source · No accounts · Fork of <a href="https://github.com/WhatTFF/Unplug">WhatTFF/Unplug</a>
 </p>
 
 ---
@@ -60,21 +56,11 @@ dialog.
 ## Install it
 
 There's no Play Store listing. Get the APK from the
-[releases page](https://github.com/WhatTFF/Unplug/releases/latest), or install it from the
-[Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=unplug).
+[releases page](https://github.com/Nightcookie3954/Unplug/releases/latest).
 
-**3.0.0 is the current release, and the in-app banner will offer it.** The
-update banner has two extra buttons besides tap-to-update:
+**3.0.1 is the current release in this fork.** It builds on 3.0.0 with bug fixes for Android accessibility enforcement (YouTube/Google apps, Chrome/system apps, screen-off session reset, node recycling, and `requireSelectedTab` rechecks), lock screen reliability, bonus time display, app picker loading safety, and download stream timeouts.
 
-- **Update via Orion Store** opens the
-  [Orion Store listing](https://rookieenough.github.io/Orion-Data/app/?id=unplug)
-  in your browser — the same APK, for anyone who would rather let the store they
-  installed from handle the update. Orion has to ingest each release before it
-  lists it, so its copy of a brand-new version is normally a little behind the
-  banner. The banner is the first place a release appears.
-- **Install manually from web** opens the release page in your browser. It is
-  there all the time, for the occasional device where in-app installs are
-  blocked outright.
+**Install manually from web** opens the release page in your browser, for the occasional device where in-app installs are blocked outright.
 
 The in-app downloader is still the default. The first time you use it, Android
 sends you to the **"Install unknown apps"** screen for Unplug — grant it there
