@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../generated/app_version.dart';
 import '../services/donation_links.dart';
 import '../services/update_checker.dart';
+import '../widgets/github_star_link.dart';
 import '../widgets/settings_section.dart';
 import '../donate_screen.dart';
 
@@ -117,6 +118,12 @@ class AboutScreen extends StatelessWidget {
                     onTap: () => Navigator.of(context).push(
                       CupertinoPageRoute(builder: (_) => const DonateScreen()),
                     ),
+                  ),
+                  SettingsTile(
+                    icon: CupertinoIcons.star_fill,
+                    iconColor: const Color(0xFFFFD60A),
+                    title: githubStarPrompt,
+                    onTap: () => _open(unplugGithubUrl),
                   ),
                 ],
               ),

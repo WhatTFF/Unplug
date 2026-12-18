@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../donate_screen.dart';
+import '../widgets/github_star_link.dart';
 import 'donation_links.dart';
 
 /// Grants bonus time in exchange for a timed wait.
@@ -230,6 +231,11 @@ class _WaitDialogState extends State<_WaitDialog> with WidgetsBindingObserver {
                     color: CupertinoTheme.of(context).primaryColor,
                   ),
                 ),
+              ),
+            if (DonationLinks.isConfigured)
+              GithubStarLink(
+                color: CupertinoTheme.of(context).primaryColor,
+                padding: const EdgeInsets.symmetric(vertical: 2),
               ),
             const SizedBox(height: 20),
             Text(

@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <strong>Version 3.0.5</strong> · Android 7.0+ · Free · Open source · No accounts
+  <strong>Version 3.0.6</strong> · Android 7.0+ · Free · Open source · No accounts
 </p>
 
 ---
@@ -66,7 +66,7 @@ There's no Play Store listing. Get the APK from the
 [releases page](https://github.com/WhatTFF/Unplug/releases/latest), or install it from the
 [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=unplug).
 
-**3.0.5 is the current release, and the in-app banner will offer it.** The
+**3.0.6 is the current release, and the in-app banner will offer it.** The
 update banner has two extra buttons besides tap-to-update:
 
 - **Update via Orion Store** opens the
@@ -86,11 +86,11 @@ downloaded. Nothing needs downloading twice. If the install genuinely fails,
 the banner says so and offers a retry rather than quietly sending you to a
 browser.
 
-## What's new in 3.0.5
+## What's new in 3.0.6
 
-Unplug 3.0.5 tones down vertical scrolling so it is a little less sensitive: finger drags move content at 80% of finger travel, flinging starts at a higher velocity threshold, and maximum fling speed is capped lower. Bounce and snapping feel stay the same, and the horizontal page swipe is unaffected.
+Unplug 3.0.6 adds an **or ⭐ Unplug on GitHub 🙏** link under every donate button and prompt — the Donate page, Settings/About support rows, the Statistics Support Unplug card, the wait-screen donate dialog and the one-week prompt — so starring the repository is offered alongside donating. It also removes a stray copy of the Orion Store catalogue (`apps.json.fixed`) from the repository.
 
-It includes everything from 3.0.4: swiping or dragging directly between Statistics, Home and Settings with the selection bubble tracking the swipe, plus the 3.0.3 update dialog/reinstall option and earlier 3.0.x fixes, built on the 3.0.0 UI refresh. The app remains private by design: usage data stays on your device.
+It includes everything from 3.0.5 (calmer vertical scrolling) and 3.0.4 (swiping between pages), plus the 3.0.3 update/reinstall option and earlier 3.0.x fixes, built on the 3.0.0 UI refresh. The app remains private by design: usage data stays on your device.
 
 For installation details, see [Install it](#install-it). For the complete version history, visit the [GitHub releases](https://github.com/WhatTFF/Unplug/releases).
 

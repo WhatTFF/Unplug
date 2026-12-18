@@ -13,6 +13,7 @@ import 'services/usage_tracker.dart';
 import 'services/storage_service.dart';
 import 'services/update_checker.dart';
 import 'services/apk_downloader.dart';
+import 'widgets/github_star_link.dart';
 import 'models/app_group.dart';
 import 'generated/app_version.dart';
 
@@ -152,11 +153,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       context: context,
       builder: (ctx) => CupertinoAlertDialog(
         title: const Text('A week with Unplug'),
-        content: const Text(
-          "You've used Unplug for a week. Has it helped you unplug?\n\n"
-          'No pressure at all — but if you can, a donation keeps it free for '
-          'everyone and pays for the time it takes. Unplug is built by one '
-          '17-year-old developer.',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              "You've used Unplug for a week. Has it helped you unplug?\n\n"
+              'No pressure at all — but if you can, a donation keeps it free '
+              'for everyone and pays for the time it takes. Unplug is built '
+              'by one 17-year-old developer.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            GithubStarLink(
+              color: CupertinoTheme.of(ctx).primaryColor,
+              padding: const EdgeInsets.symmetric(vertical: 2),
+            ),
+          ],
         ),
         actions: [
           CupertinoDialogAction(

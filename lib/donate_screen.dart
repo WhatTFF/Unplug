@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'services/donation_links.dart';
+import 'widgets/github_star_link.dart';
 
 /// Optional support page.
 ///
@@ -137,6 +138,8 @@ class DonateScreen extends StatelessWidget {
                   );
                 }).toList(),
               ),
+            const SizedBox(height: 10),
+            const GithubStarLink(color: Color(0xFF64D2FF)),
           ],
         ),
       ),

@@ -128,6 +128,7 @@ void main() {
       // Contributing moved out to About & Support in Settings.
       expect(find.text('Code and issues'), findsNothing);
       expect(find.text('CONTRIBUTE'), findsNothing);
+      expect(find.text('or ⭐ Unplug on GitHub 🙏'), findsOneWidget);
     });
 
     // Shipped builds have no links until the accounts exist. That state has to

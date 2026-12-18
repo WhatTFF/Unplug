@@ -12,6 +12,7 @@ import 'services/donation_links.dart';
 import 'services/storage_service.dart';
 import 'services/update_checker.dart';
 import 'utils/formatting.dart';
+import 'widgets/github_star_link.dart';
 import 'widgets/settings_challenge.dart';
 import 'widgets/settings_section.dart';
 
@@ -438,6 +439,12 @@ class _SettingsScreenState extends State<SettingsScreen>
                             .join(' · '),
                         onTap: () => _open(const DonateScreen()),
                       ),
+                    SettingsTile(
+                      icon: CupertinoIcons.star_fill,
+                      iconColor: const Color(0xFFFFD60A),
+                      title: githubStarPrompt,
+                      onTap: () => _openUrl(unplugGithubUrl),
+                    ),
                     SettingsTile(
                       icon: CupertinoIcons.chevron_left_slash_chevron_right,
                       iconColor: const Color(0xFF0A84FF),

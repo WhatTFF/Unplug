@@ -115,6 +115,7 @@ void main() {
     expect(find.text('ABOUT & SUPPORT'), findsOneWidget);
     expect(find.text('Donate'), findsOneWidget);
     expect(find.text('Contribute'), findsOneWidget);
+    expect(find.text('or ⭐ Unplug on GitHub 🙏'), findsOneWidget);
     expect(find.text('About'), findsOneWidget);
   });
 
@@ -141,6 +142,7 @@ void main() {
     expect(find.text('Contact & Feedback'), findsOneWidget);
     expect(find.text('Orion Store'), findsOneWidget);
     expect(find.text('About me'), findsOneWidget);
+    expect(find.text('or ⭐ Unplug on GitHub 🙏'), findsOneWidget);
     expect(find.text('Version'), findsOneWidget);
   });
 

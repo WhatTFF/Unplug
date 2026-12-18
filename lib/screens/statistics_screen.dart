@@ -10,6 +10,7 @@ import '../services/statistics_service.dart';
 import '../services/storage_service.dart';
 import '../services/usage_tracker.dart';
 import '../utils/formatting.dart';
+import '../widgets/github_star_link.dart';
 import '../widgets/settings_section.dart';
 
 /// Screen time history, read from this device and nowhere else.
@@ -269,6 +270,11 @@ class _DonateCard extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
+          ),
+          const SizedBox(height: 4),
+          const GithubStarLink(
+            color: Color(0xFF64D2FF),
+            padding: EdgeInsets.only(top: 4),
           ),
         ],
       ),
