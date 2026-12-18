@@ -9,6 +9,12 @@
 </p>
 
 <p align="center">
+  <a href="https://whattff.github.io/Unplug/">
+    <img src="assets/website-button.svg" alt="Better explanation on the website" width="100%">
+  </a>
+</p>
+
+<p align="center">
 <a href="https://rookieenough.github.io/Orion-Data/app/?id=unplug"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" alt="Get it on Orion Store" width="180"></a>
   <a href="https://github.com/WhatTFF/Unplug/releases/latest">
     <img src="https://img.shields.io/badge/Download-APK-brightgreen?style=for-the-badge&logo=android" alt="Download APK">
@@ -26,12 +32,6 @@
 
 <p align="center">
   <strong>Version 3.0.4</strong> · Android 7.0+ · Free · Open source · No accounts
-</p>
-
-<p align="center">
-  <a href="https://whattff.github.io/Unplug/">
-    <img src="assets/website-button.svg" alt="Better explanation on the website" width="100%">
-  </a>
 </p>
 
 ---
