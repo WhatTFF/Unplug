@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// One destination in the floating bar.
@@ -35,6 +36,11 @@ class FloatingNavBar extends StatefulWidget {
   /// the partially dragged page back to the current tab.
   final VoidCallback? onDragSnapBack;
 
+  /// Continuous page position supplied by the shell while pages animate,
+  /// swipe, or reset. When present the bubble follows this instead of its own
+  /// slot animation, so a page swipe and the bubble move together.
+  final ValueListenable<double>? pageProgress;
+
   static const Duration slideDuration = Duration(milliseconds: 280);
 
   static const List<NavDestination> defaultDestinations = [
@@ -50,6 +56,7 @@ class FloatingNavBar extends StatefulWidget {
     this.destinations = defaultDestinations,
     this.onDragProgress,
     this.onDragSnapBack,
+    this.pageProgress,
   }) : super(key: key);
 
   @override
@@ -66,17 +73,15 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
   double _dragDx = 0;
   bool _dragging = false;
 
-  double get _bubbleLeft => (widget.index * _itemWidth + _dragDx)
-      .clamp(0, (widget.destinations.length - 1) * _itemWidth);
-
-  /// The slot the bubble is closest to, used to light up the item it is over
-  /// before the drag ends. Without this the bubble would travel while the
-  /// labels stayed dark, which reads as a rendering glitch.
-  int get _visualIndex {
-    if (!_dragging) return widget.index;
-    return (_bubbleLeft / _itemWidth)
-        .round()
-        .clamp(0, widget.destinations.length - 1);
+  double get _bubbleLeft {
+    final max = (widget.destinations.length - 1) * _itemWidth;
+    if (_dragging) {
+      return (widget.index * _itemWidth + _dragDx).clamp(0.0, max);
+    }
+    if (widget.pageProgress != null) {
+      return (widget.pageProgress!.value * _itemWidth).clamp(0.0, max);
+    }
+    return (widget.index * _itemWidth).clamp(0.0, max);
   }
 
   void _startDrag(DragStartDetails details) {
@@ -153,63 +158,77 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
                   onHorizontalDragUpdate: _updateDrag,
                   onHorizontalDragEnd: (_) => _endDrag(),
                   onHorizontalDragCancel: _cancelDrag,
-                  child: SizedBox(
-                    width: widget.destinations.length * _itemWidth,
-                    height: _itemHeight,
-                    child: Stack(
-                      children: [
-                        // The bubble sits behind the labels: the item above it
-                        // draws the selected text, so the two never double up.
-                        AnimatedPositioned(
-                          duration: _dragging
-                              ? Duration.zero
-                              : FloatingNavBar.slideDuration,
-                          curve: Curves.easeOutCubic,
-                          left: _bubbleLeft,
-                          top: 0,
-                          width: _itemWidth,
-                          height: _itemHeight,
-                          child: IgnorePointer(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF0A84FF),
-                                borderRadius: BorderRadius.circular(20),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFF0A84FF)
-                                        .withOpacity(0.35),
-                                    blurRadius: 14,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                  child: widget.pageProgress == null
+                      ? _buildBar()
+                      : ValueListenableBuilder<double>(
+                          valueListenable: widget.pageProgress!,
+                          builder: (context, _, __) => _buildBar(),
                         ),
-                        Row(
-                          children: [
-                            for (var i = 0;
-                                i < widget.destinations.length;
-                                i++)
-                              SizedBox(
-                                width: _itemWidth,
-                                height: _itemHeight,
-                                child: _NavItem(
-                                  destination: widget.destinations[i],
-                                  selected: _visualIndex == i,
-                                  onTap: () => widget.onChanged(i),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildBar() {
+    final bubbleLeft = _bubbleLeft;
+    final visualIndex = (bubbleLeft / _itemWidth)
+        .round()
+        .clamp(0, widget.destinations.length - 1)
+        .toInt();
+    final Duration duration =
+        _dragging || widget.pageProgress != null
+            ? Duration.zero
+            : FloatingNavBar.slideDuration;
+
+    return SizedBox(
+      width: widget.destinations.length * _itemWidth,
+      height: _itemHeight,
+      child: Stack(
+        children: [
+          // The bubble sits behind the labels: the item above it draws the
+          // selected text, so the two never double up.
+          AnimatedPositioned(
+            duration: duration,
+            curve: Curves.easeOutCubic,
+            left: bubbleLeft,
+            top: 0,
+            width: _itemWidth,
+            height: _itemHeight,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0A84FF),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF0A84FF).withOpacity(0.35),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              for (var i = 0; i < widget.destinations.length; i++)
+                SizedBox(
+                  width: _itemWidth,
+                  height: _itemHeight,
+                  child: _NavItem(
+                    destination: widget.destinations[i],
+                    selected: visualIndex == i,
+                    onTap: () => widget.onChanged(i),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

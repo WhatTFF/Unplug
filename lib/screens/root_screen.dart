@@ -46,47 +46,113 @@ class _RootScreenState extends State<RootScreen> {
   /// Bumped when Settings asks to force the update banner for a reinstall.
   final ValueNotifier<int> _manualUpdateBanner = ValueNotifier<int>(0);
 
+  /// True while the floating bubble is driving the PageView with jumpTo, so
+  /// the PageView's own onPageChanged does not fight the bar drag.
+  bool _barDrivingPage = false;
+
+  /// True while a tab tap/bar release is animating the PageView, so passing
+  /// over an intermediate page does not count as a swipe.
+  bool _programmaticScroll = false;
+  int _pageAnimToken = 0;
+
+  /// Continuous page position (0 = Statistics, 1 = Home, 2 = Settings),
+  /// handed to the floating bar so its bubble follows taps, swipes and the
+  /// bar drag itself.
+  final ValueNotifier<double> _pageProgress = ValueNotifier<double>(_homeTab.toDouble());
+
   @override
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: _homeTab);
+    _pageController.addListener(_onPageScroll);
   }
 
   @override
   void dispose() {
+    _pageController.removeListener(_onPageScroll);
     _pageController.dispose();
     _homeRefresh.dispose();
     _statisticsRefresh.dispose();
     _manualUpdateBanner.dispose();
+    _pageProgress.dispose();
     super.dispose();
   }
 
-  void _select(int tab) {
-    if (tab == _tab) {
-      // Re-tapping a tab is its manual refresh: the gear that used to open
-      // settings is the tab itself now, and the dashboard still needs a way to
-      // ask for a fresh usage reading without waiting for the minute timer.
-      if (tab == _homeTab) _homeRefresh.value++;
-      if (tab == _statisticsTab) _statisticsRefresh.value++;
-      return;
-    }
+  void _refreshTab(int tab) {
+    if (tab == _homeTab) _homeRefresh.value++;
+    if (tab == _statisticsTab) _statisticsRefresh.value++;
+  }
+
+  void _switchTo(int tab) {
     setState(() {
       _tab = tab;
       if (tab == _statisticsTab) _statisticsVisited = true;
       if (tab == _settingsTab) _settingsVisited = true;
     });
-    if (tab == _homeTab) _homeRefresh.value++;
-    if (tab == _statisticsTab) _statisticsRefresh.value++;
-    _pageController.animateToPage(
-      tab,
-      duration: FloatingNavBar.slideDuration,
-      curve: Curves.easeOutCubic,
-    );
+    _refreshTab(tab);
+  }
+
+  Future<void> _animatePageTo(int tab) async {
+    if (!_pageController.hasClients) return;
+    final token = ++_pageAnimToken;
+    _programmaticScroll = true;
+    try {
+      await _pageController.animateToPage(
+        tab,
+        duration: FloatingNavBar.slideDuration,
+        curve: Curves.easeOutCubic,
+      );
+    } finally {
+      if (token == _pageAnimToken) _programmaticScroll = false;
+    }
+  }
+
+  void _select(int tab) {
+    _barDrivingPage = false;
+    if (tab == _tab) {
+      // Re-tapping a tab is its manual refresh: the gear that used to open
+      // settings is the tab itself now, and the dashboard still needs a way to
+      // ask for a fresh usage reading without waiting for the minute timer.
+      _refreshTab(tab);
+      return;
+    }
+    _switchTo(tab);
+    _animatePageTo(tab);
+  }
+
+  /// Marks a lazily built neighbour as visited as soon as a swipe or bar drag
+  /// starts revealing it, so the incoming page is not a blank placeholder.
+  void _onPageScroll() {
+    if (!_pageController.hasClients) return;
+    final double? page = _pageController.page;
+    if (page == null || page.isNaN || page.isInfinite) return;
+    _pageProgress.value = page.clamp(_statisticsTab, _settingsTab).toDouble();
+    final lower = page.floor().clamp(_statisticsTab, _settingsTab).toInt();
+    final upper = page.ceil().clamp(_statisticsTab, _settingsTab).toInt();
+    var changed = false;
+    for (final index in {lower, upper}) {
+      if (index == _statisticsTab && !_statisticsVisited) {
+        _statisticsVisited = true;
+        changed = true;
+      }
+      if (index == _settingsTab && !_settingsVisited) {
+        _settingsVisited = true;
+        changed = true;
+      }
+    }
+    if (changed) setState(() {});
+  }
+
+  /// A direct swipe on the page content settles on a new tab.
+  void _onPageChanged(int tab) {
+    if (_barDrivingPage || _programmaticScroll) return;
+    if (tab != _tab) _switchTo(tab);
   }
 
   /// Moves the PageView with the finger while the floating bubble is dragged.
   void _onDragProgress(double page) {
     if (page.isNaN || page.isInfinite) return;
+    _barDrivingPage = true;
     final nearest =
         page.round().clamp(_statisticsTab, _settingsTab).toInt();
     if ((nearest == _statisticsTab && !_statisticsVisited) ||
@@ -105,12 +171,8 @@ class _RootScreenState extends State<RootScreen> {
   /// Snaps the partially dragged page back when the bubble returns to the
   /// tab it started on.
   void _snapPageBack() {
-    if (!_pageController.hasClients) return;
-    _pageController.animateToPage(
-      _tab,
-      duration: FloatingNavBar.slideDuration,
-      curve: Curves.easeOutCubic,
-    );
+    _barDrivingPage = false;
+    _animatePageTo(_tab);
   }
 
   @override
@@ -122,7 +184,8 @@ class _RootScreenState extends State<RootScreen> {
           Positioned.fill(
             child: PageView(
               controller: _pageController,
-              physics: const NeverScrollableScrollPhysics(),
+              physics: const PageScrollPhysics(),
+              onPageChanged: _onPageChanged,
               children: [
                 _KeepAlivePage(
                   child: _statisticsVisited
@@ -158,6 +221,7 @@ class _RootScreenState extends State<RootScreen> {
               onChanged: _select,
               onDragProgress: _onDragProgress,
               onDragSnapBack: _snapPageBack,
+              pageProgress: _pageProgress,
             ),
           ),
         ],

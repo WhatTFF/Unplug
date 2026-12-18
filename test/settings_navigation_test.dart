@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unplug/donate_screen.dart';
@@ -249,5 +250,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(picks, [1]);
     expect(snappedBack, 1);
+  });
+
+  testWidgets('the bubble follows the shell page progress during swipes',
+      (tester) async {
+    final progress = ValueNotifier<double>(0);
+    addTearDown(progress.dispose);
+    await tester.pumpWidget(
+      CupertinoApp(
+        home: CupertinoPageScaffold(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: FloatingNavBar(
+              index: 0,
+              onChanged: (_) {},
+              pageProgress: progress,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    double bubbleLeft() {
+      final positioned =
+          tester.widget<AnimatedPositioned>(find.byType(AnimatedPositioned));
+      return positioned.left!;
+    }
+
+    expect(bubbleLeft(), 0);
+    // Halfway through a swipe from Statistics to Home: the bubble sits at
+    // 0.5 of a slot, matching the page.
+    progress.value = 0.5;
+    await tester.pumpAndSettle();
+    expect(bubbleLeft(), closeTo(48, 0.01));
+    progress.value = 2;
+    await tester.pumpAndSettle();
+    expect(bubbleLeft(), closeTo(192, 0.01));
   });
 }
