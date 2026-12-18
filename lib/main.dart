@@ -5,6 +5,7 @@ import 'onboarding_screen.dart';
 import 'screens/root_screen.dart';
 import 'services/storage_service.dart';
 import 'services/app_closure_handler.dart';
+import 'utils/calm_scroll.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -64,6 +65,7 @@ class _UnplugAppState extends State<UnplugApp> {
     return CupertinoApp(
       navigatorKey: navigatorKey,
       title: 'Unplug',
+      scrollBehavior: const CalmScrollBehavior(),
       theme: const CupertinoThemeData(
         brightness: Brightness.dark,
         primaryColor: CupertinoColors.activeBlue,
