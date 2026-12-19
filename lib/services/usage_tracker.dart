@@ -1,4 +1,7 @@
 import 'dart:developer' show log;
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/services.dart';
 import 'package:usage_stats/usage_stats.dart';
 import 'storage_service.dart';
 
@@ -51,6 +54,28 @@ class UsageTracker {
   factory UsageTracker() => _instance;
   UsageTracker._internal();
 
+  /// Native implementation in MainActivity. The usage_stats plugin runs its
+  /// queries synchronously on the Android main thread, so a startup refresh
+  /// (one query per group plus the total) froze the UI and swallowed touches
+  /// for seconds. This channel runs the same query on a background executor;
+  /// tests and other platforms fall back to the plugin channel.
+  static const MethodChannel _native = MethodChannel('unplug/usage');
+
+  static bool? _useNativeOverride;
+
+  /// Widget tests have no native handler and an unanswered channel future
+  /// hangs; production Android always takes the native path.
+  static bool get _useNative {
+    final override = _useNativeOverride;
+    if (override != null) return override;
+    return !Platform.environment.containsKey('FLUTTER_TEST');
+  }
+
+  @visibleForTesting
+  static set useNativeChannelForTesting(bool? value) {
+    _useNativeOverride = value;
+  }
+
   /// Start of the current usage day — midnight of the configured reset hour.
   DateTime _dayStart() {
     final h = StorageService().resetHour;
@@ -60,26 +85,57 @@ class UsageTracker {
         : DateTime(now.year, now.month, now.day, h);
   }
 
-  /// Every package's foreground time since the reset hour, in milliseconds as
-  /// strings — the shape the plugin hands back.
-  Future<Map<String, UsageInfo>> _today() async {
+  /// Every package's foreground time since the reset hour, in milliseconds.
+  ///
+  /// Asks native Android first so the query cannot block the platform main
+  /// thread. When that channel is absent (tests/other platforms) falls back to
+  /// the usage_stats plugin's aggregate query.
+  Future<Map<String, int>> _today() async {
     final startDate = _dayStart();
     final endDate = DateTime.now();
     log('UsageTracker: start=${startDate.toIso8601String()} '
         'end=${endDate.toIso8601String()}');
-    return UsageStats.queryAndAggregateUsageStats(startDate, endDate);
+    if (_useNative) {
+      try {
+        final raw = await _native.invokeMethod<Map<dynamic, dynamic>>(
+          'queryAggregatedUsage',
+          {
+            'start': startDate.millisecondsSinceEpoch,
+            'end': endDate.millisecondsSinceEpoch,
+          },
+        );
+        if (raw != null) {
+          final out = <String, int>{};
+          raw.forEach((key, value) {
+            if (key is String && key.isNotEmpty) {
+              out[key] = _toMs(value);
+            }
+          });
+          return out;
+        }
+      } on MissingPluginException {
+        // Fall through to the plugin channel.
+      }
+    }
+
+    final stats =
+        await UsageStats.queryAndAggregateUsageStats(startDate, endDate);
+    return stats
+        .map((pkg, info) => MapEntry(pkg, _toMs(info.totalTimeInForeground)));
   }
 
-  /// Milliseconds-as-string to whole minutes, tolerating a missing or
-  /// unparseable value rather than throwing the dashboard away over one entry.
-  int _toMinutes(String? totalTimeInForeground) =>
-      (int.tryParse(totalTimeInForeground ?? '') ?? 0) ~/ 60000;
+  /// Milliseconds, tolerating a missing or unparseable value rather than
+  /// throwing the dashboard away over one entry.
+  int _toMs(dynamic value) {
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
 
   /// Returns usage time in minutes for a specific package today (reset hour
   /// configurable).
   Future<int> getUsageTime(String packageName) async {
     final stats = await _today();
-    return _toMinutes(stats[packageName.trim()]?.totalTimeInForeground);
+    return ((stats[packageName.trim()] ?? 0) ~/ 60000);
   }
 
   /// Returns cumulative usage for a group in minutes.
@@ -87,7 +143,7 @@ class UsageTracker {
     final stats = await _today();
     var totalMs = 0;
     for (final pkg in packageNames) {
-      totalMs += int.tryParse(stats[pkg.trim()]?.totalTimeInForeground ?? '') ?? 0;
+      totalMs += stats[pkg.trim()] ?? 0;
     }
     return totalMs ~/ 60000;
   }
@@ -117,7 +173,7 @@ class UsageTracker {
 
     final startDate = start ?? _dayStart();
     final endDate = end ?? DateTime.now();
-    final events = await UsageStats.queryEvents(startDate, endDate);
+    final events = await _queryEvents(startDate, endDate, tracked);
 
     void addInterval(int fromMs, int toMs) {
       final startMs = fromMs < startDate.millisecondsSinceEpoch
@@ -144,9 +200,9 @@ class UsageTracker {
 
     final open = <String, int>{};
     for (final event in events) {
-      final pkg = event.packageName?.trim() ?? '';
+      final pkg = event.packageName.trim();
       if (!tracked.contains(pkg)) continue;
-      final timestamp = int.tryParse(event.timeStamp ?? '');
+      final timestamp = int.tryParse(event.timeStamp);
       if (timestamp == null) continue;
       final type = event.eventType;
       if (type == '1') {
@@ -168,4 +224,54 @@ class UsageTracker {
     }
     return buckets;
   }
+
+  /// Foreground transition events, fetched off the platform main thread when
+  /// the native channel is present. Only the tracked packages are returned.
+  Future<List<_UsageEvent>> _queryEvents(
+    DateTime startDate,
+    DateTime endDate,
+    Set<String> tracked,
+  ) async {
+    if (_useNative) {
+      try {
+        final raw = await _native.invokeListMethod<dynamic>('queryEvents', {
+          'start': startDate.millisecondsSinceEpoch,
+          'end': endDate.millisecondsSinceEpoch,
+          'packages': tracked.toList(),
+        });
+        if (raw != null) {
+          return raw.whereType<Map>().map((event) {
+            return _UsageEvent(
+              packageName: event['packageName']?.toString().trim() ?? '',
+              eventType: event['eventType']?.toString() ?? '',
+              timeStamp: event['timeStamp']?.toString() ?? '',
+            );
+          }).toList();
+        }
+      } on MissingPluginException {
+        // Fall through to the plugin channel.
+      }
+    }
+
+    final events = await UsageStats.queryEvents(startDate, endDate);
+    return events.map((event) {
+      return _UsageEvent(
+        packageName: event.packageName?.trim() ?? '',
+        eventType: event.eventType ?? '',
+        timeStamp: event.timeStamp ?? '',
+      );
+    }).toList();
+  }
+}
+
+class _UsageEvent {
+  final String packageName;
+  final String eventType;
+  final String timeStamp;
+
+  const _UsageEvent({
+    required this.packageName,
+    required this.eventType,
+    required this.timeStamp,
+  });
 }

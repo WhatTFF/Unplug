@@ -20,9 +20,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const MethodChannel channel = MethodChannel('usage_stats');
+  const MethodChannel nativeUsageChannel = MethodChannel('unplug/usage');
   final List<String> calls = <String>[];
+  final List<String> nativeCalls = <String>[];
   Map<String, Map<String, String>> stats = {};
   List<Map<String, String>> events = [];
+  List<Map<String, dynamic>> nativeEvents = [];
 
   Map<String, String> entry(int foregroundMs) => {
         'totalTimeInForeground': foregroundMs.toString(),
@@ -39,8 +42,12 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await StorageService().init();
     calls.clear();
+    nativeCalls.clear();
     stats = {};
     events = [];
+    nativeEvents = [];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(nativeUsageChannel, null);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
       calls.add(call.method);
@@ -51,8 +58,11 @@ void main() {
   });
 
   tearDown(() {
+    UsageTracker.useNativeChannelForTesting = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(nativeUsageChannel, null);
   });
 
   test('a group totals every app in it, in whole minutes', () async {
@@ -104,6 +114,48 @@ void main() {
         .getGroupUsage(const ['com.instagram.android', 'com.snapchat.android']);
 
     expect(calls, equals(['queryAndAggregateUsageStats']));
+  });
+
+  // Native Android answers off the main thread; the plugin is the fallback for
+  // widget tests and other platforms, not the production path.
+  test('native channel is preferred and avoids the plugin channel', () async {
+    UsageTracker.useNativeChannelForTesting = true;
+    nativeEvents = [
+      {
+        'eventType': '1',
+        'timeStamp': '${DateTime(2026, 12, 16, 14, 10).millisecondsSinceEpoch}',
+        'packageName': 'com.instagram.android',
+      },
+      {
+        'eventType': '2',
+        'timeStamp': '${DateTime(2026, 12, 16, 14, 20).millisecondsSinceEpoch}',
+        'packageName': 'com.instagram.android',
+      },
+    ];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(nativeUsageChannel, (call) async {
+      nativeCalls.add(call.method);
+      if (call.method == 'queryAggregatedUsage') {
+        return {'com.instagram.android': 12 * 60 * 1000};
+      }
+      if (call.method == 'queryEvents') return nativeEvents;
+      return null;
+    });
+
+    expect(
+      await UsageTracker().getGroupUsage(const ['com.instagram.android']),
+      equals(12),
+    );
+    expect(calls, isEmpty);
+
+    final buckets = await UsageTracker().getHourlyUsageSeconds(
+      const ['com.instagram.android'],
+      start: DateTime(2026, 12, 16),
+      end: DateTime(2026, 12, 17),
+    );
+    expect(buckets[14], 10 * 60);
+    expect(nativeCalls, equals(['queryAggregatedUsage', 'queryEvents']));
+    expect(calls, isEmpty);
   });
 
   // The peak-time tile needs to know when in the day usage happened, which the

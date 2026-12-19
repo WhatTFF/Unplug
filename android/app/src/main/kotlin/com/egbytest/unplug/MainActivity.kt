@@ -17,6 +17,14 @@ class MainActivity : FlutterActivity() {
 
     private val CHANNEL = "app_closure"
     private val APK_CHANNEL = "unplug/apk"
+    private val USAGE_CHANNEL = "unplug/usage"
+
+    /// UsageStats queries used to run on the Android main thread inside the
+    /// third-party plugin's handler. A startup refresh runs one query per group
+    /// plus a total; while they ran, touches were not delivered and the app sat
+    /// on Home for seconds before tabs responded. Run them on a background
+    /// thread and reply on the main thread.
+    private val usageExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     // Results of "installApk". Strings rather than a boolean because "the
     // permission is missing, I sent the user to Settings" and "the installer
@@ -28,6 +36,7 @@ class MainActivity : FlutterActivity() {
 
     private var channel: MethodChannel? = null
     private var apkChannel: MethodChannel? = null
+    private var usageChannel: MethodChannel? = null
     private var pendingApp: String? = null
     private var pendingFeature: String? = null
     private var pendingSkipCountdown: Boolean = false
@@ -157,6 +166,72 @@ class MainActivity : FlutterActivity() {
                 "openInstallPermissionSettings" -> {
                     openInstallPermissionSettings()
                     result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+        usageChannel = MethodChannel(engine.dartExecutor.binaryMessenger, USAGE_CHANNEL)
+        usageChannel?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "queryAggregatedUsage" -> {
+                    val start = (call.argument<Any>("start") as? Number)?.toLong()
+                    val end = (call.argument<Any>("end") as? Number)?.toLong()
+                    if (start == null || end == null) {
+                        result.error("BAD_ARGS", "start and end are required", null)
+                        return@setMethodCallHandler
+                    }
+                    usageExecutor.execute {
+                        try {
+                            val usm = getSystemService(android.content.Context.USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
+                            val stats = usm.queryAndAggregateUsageStats(start, end)
+                            val out = HashMap<String, Long>()
+                            for ((pkg, usage) in stats) {
+                                if (pkg != null && usage != null) {
+                                    out[pkg] = usage.totalTimeInForeground
+                                }
+                            }
+                            runOnUiThread { result.success(out) }
+                        } catch (e: Exception) {
+                            runOnUiThread { result.error("USAGE_QUERY_FAILED", e.message, null) }
+                        }
+                    }
+                }
+                "queryEvents" -> {
+                    val start = (call.argument<Any>("start") as? Number)?.toLong()
+                    val end = (call.argument<Any>("end") as? Number)?.toLong()
+                    if (start == null || end == null) {
+                        result.error("BAD_ARGS", "start and end are required", null)
+                        return@setMethodCallHandler
+                    }
+                    val packages = call.argument<List<*>>("packages")
+                        ?.mapNotNull { it?.toString()?.trim() }
+                        ?.filter { it.isNotEmpty() }
+                        ?.toSet()
+                        ?: emptySet()
+                    usageExecutor.execute {
+                        try {
+                            val usm = getSystemService(android.content.Context.USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
+                            val events = usm.queryEvents(start, end)
+                            val event = android.app.usage.UsageEvents.Event()
+                            val out = ArrayList<Map<String, Any>>()
+                            while (events.hasNextEvent()) {
+                                events.getNextEvent(event)
+                                val pkg = event.packageName?.trim() ?: continue
+                                if (packages.isNotEmpty() && pkg !in packages) continue
+                                val type = event.eventType
+                                // Only events that open/close a foreground interval matter.
+                                if (type != 1 && type != 2 && type != 23) continue
+                                out.add(mapOf(
+                                    "eventType" to type.toString(),
+                                    "timeStamp" to event.timeStamp.toString(),
+                                    "packageName" to pkg,
+                                ))
+                            }
+                            runOnUiThread { result.success(out) }
+                        } catch (e: Exception) {
+                            runOnUiThread { result.error("USAGE_EVENTS_FAILED", e.message, null) }
+                        }
+                    }
                 }
                 else -> result.notImplemented()
             }
@@ -314,6 +389,11 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleIntent(intent) }
+
+    override fun onDestroy() {
+        usageExecutor.shutdown()
+        super.onDestroy()
+    }
 
     private fun handleIntent(intent: Intent) {
         val app = intent.getStringExtra("SHOW_LOCK_SCREEN_APP_NAME") ?: return
