@@ -127,7 +127,7 @@ void main() {
     expect(find.byType(DonateScreen), findsOneWidget);
     expect(find.text('Support Unplug'), findsOneWidget);
     expect(find.textContaining('lone developer'), findsOneWidget);
-    expect(find.textContaining('17-year-old'), findsOneWidget);
+    expect(find.textContaining('18-year-old'), findsOneWidget);
   });
 
   testWidgets('the About row opens about and support', (tester) async {

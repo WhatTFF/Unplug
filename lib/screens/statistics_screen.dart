@@ -250,7 +250,7 @@ class _DonateCard extends StatelessWidget {
           const SizedBox(height: 8),
           const Text(
             'Unplug is free, has no ads and no accounts. Built by one '
-            'developer — a 17-year-old. Donations are optional and change '
+            'developer — an 18-year-old. Donations are optional and change '
             'nothing about the app.',
             style: TextStyle(color: Colors.white54, fontSize: 12.5, height: 1.35),
           ),

@@ -86,7 +86,7 @@ class AboutScreen extends StatelessWidget {
                   icon: CupertinoIcons.person_crop_circle_fill,
                   iconColor: const Color(0xFFBF5AF2),
                   title: 'About me',
-                  subtitle: 'The 17-year-old solo developer on GitHub',
+                  subtitle: 'The 18-year-old solo developer on GitHub',
                   onTap: () => _open('https://github.com/WhatTFF'),
                 ),
                 const SettingsTile(
@@ -105,7 +105,7 @@ class AboutScreen extends StatelessWidget {
               SettingsSection(
                 header: 'SUPPORT',
                 footer: 'Unplug is free, has no ads and no accounts. Built by '
-                    'one developer — a 17-year-old. Donations are optional and '
+                    'one developer — an 18-year-old. Donations are optional and '
                     'change nothing about the app.',
                 children: [
                   SettingsTile(

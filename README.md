@@ -272,7 +272,7 @@ The banner only shows when there's genuinely something newer, and you can dismis
 ## Support it
 
 Unplug is free, GPL-3.0, and has no ads, no account and no paid tier. It is
-built by one 17-year-old developer. If it has helped, you can chip in any
+built by one 18-year-old developer. If it has helped, you can chip in any
 amount at **[ko-fi.com/whattff](https://ko-fi.com/whattff)**.
 
 That link is offered in four places, all of them dismissible and none of them a

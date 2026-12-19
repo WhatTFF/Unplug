@@ -63,7 +63,7 @@ void main() {
     expect(find.text('Support Unplug'), findsOneWidget);
     expect(find.text('Donate'), findsOneWidget);
     expect(find.text('or ⭐ Unplug on GitHub 🙏'), findsOneWidget);
-    expect(find.textContaining('17-year-old'), findsOneWidget);
+    expect(find.textContaining('18-year-old'), findsOneWidget);
 
     await tester.tap(find.text('Donate'));
     await tester.pumpAndSettle();

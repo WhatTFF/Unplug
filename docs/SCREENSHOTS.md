@@ -80,7 +80,7 @@ zone. Every change saves immediately; there is no Save button.
 
 The wait dialog with its optional "Want to donate?" prompt. The countdown
 freezes while the donate page is open and resumes where it left off. The copy
-notes that Unplug is built by one 17-year-old solo developer.
+notes that Unplug is built by one 18-year-old solo developer.
 
 <p align="center">
   <img src="screenshots/wait-challange.jpg" width="280" alt="Wait screen with the donate prompt">

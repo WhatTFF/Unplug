@@ -427,7 +427,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                 SettingsSection(
                   header: 'ABOUT & SUPPORT',
                   footer: 'Unplug is free, has no ads and no accounts. Built by '
-                      'one 17-year-old developer.',
+                      'one 18-year-old developer.',
                   children: [
                     if (DonationLinks.isConfigured)
                       SettingsTile(
