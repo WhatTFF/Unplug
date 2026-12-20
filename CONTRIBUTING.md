@@ -24,15 +24,21 @@ The README makes promises, and code that breaks them gets closed regardless of
 quality:
 
 - Accounts, sign-up, or any kind of login.
-- Cloud sync, backup services, or a server of any kind.
-- Analytics, telemetry, crash reporting SDKs, or "anonymous" usage stats.
-- Advertising, tracking pixels, or anything from a data broker.
+- Cloud sync, backup services, or any server that stores app usage, limits,
+  groups, or personal data. The one server exception is the opt-out active-user
+  ping in `lib/services/active_user_tracker.dart` + `worker/`: it stores only a
+  scrambled device hash, last-seen time and app version.
+- Third-party analytics, telemetry or crash-reporting SDKs, advertising, tracking
+  pixels, data brokers, or "anonymous" usage stats. The only active-user signal
+  allowed is the existing ping, and it must stay opt-out in Settings.
 - Anything that reads screen content, keystrokes, or message bodies. The
   accessibility service exists to see *which app is in front*, nothing more.
 - Sending the writing challenge, the limits, or the usage numbers anywhere.
 
-The only network request in the app is the version check in
-`lib/services/update_checker.dart`. A change that adds a second one is a
+The only network requests in the app are the version check in
+`lib/services/update_checker.dart`, the release APK download in
+`lib/services/apk_downloader.dart`, and the opt-out active-user ping in
+`lib/services/active_user_tracker.dart`. A change that adds another one is a
 different app.
 
 ## Setting up

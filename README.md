@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <strong>Version 3.0.7</strong> · Android 7.0+ · Free · Open source · No accounts
+  <strong>Version 3.0.8</strong> · Android 7.0+ · Free · Open source · No accounts
 </p>
 
 ---
@@ -41,7 +41,7 @@ It does that in a way that doesn't make you uninstall it. When you're out, you g
 
 The difference from apps like this that you hate: it doesn't delete anything, and it doesn't nuke an app for being open. It blocks the *tab* that actually eats your life — Shorts, Reels, Spotlight, Stories — and leaves the rest of the app alone.
 
-**Everything stays on your phone.** No account, no sign-up, no cloud, no analytics. The only thing it ever sends anywhere is a check for whether a newer version exists.
+**Your app usage stays on your phone.** No account, no sign-up, no cloud, no analytics SDKs. Unplug sends two things to the network: a check for whether a newer version exists, and one anonymous daily "still active" ping (a scrambled Android device ID plus app version) that you can turn off in Settings.
 
 ---
 
@@ -66,7 +66,7 @@ There's no Play Store listing. Get the APK from the
 [releases page](https://github.com/WhatTFF/Unplug/releases/latest), or install it from the
 [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=unplug).
 
-**3.0.7 is the current release, and the in-app banner will offer it.** The
+**3.0.8 is the current release, and the in-app banner will offer it.** The
 update banner has two extra buttons besides tap-to-update:
 
 - **Update via Orion Store** opens the
@@ -86,18 +86,18 @@ downloaded. Nothing needs downloading twice. If the install genuinely fails,
 the banner says so and offers a retry rather than quietly sending you to a
 browser.
 
-## What's new in 3.0.7
+## What's new in 3.0.8
 
-Unplug 3.0.7 fixes the startup pause on the Home screen. Android usage-stat queries now run on a background thread instead of blocking the main thread, so tabs respond immediately when the app opens. It also updates the developer age references across the app and docs to 18.
+Unplug 3.0.8 adds an anonymous active-user count so the developer can see how many devices still use each version. On first launch after updating, a one-time notice explains the ping and offers to turn it off. After that, Unplug sends at most one ping per day: a scrambled Android device ID plus the app version name and version code. Reinstalling on the same phone counts as the same device; a deleted app stops pinging and drops out of the active count after two days. No app usage, blocked apps, groups or personal data is sent. Turn it off any time in **Settings → Active User Tracking**.
 
-It includes everything from 3.0.6 (the GitHub star prompt) and earlier 3.0.x releases, built on the 3.0.0 UI refresh. The app remains private by design: usage data stays on your device.
+It includes everything from 3.0.7 (the startup freeze fix) and earlier 3.0.x releases, built on the 3.0.0 UI refresh. Your app usage remains on your device.
 
 For installation details, see [Install it](#install-it). For the complete version history, visit the [GitHub releases](https://github.com/WhatTFF/Unplug/releases).
 
 
 
 - Android 7.0 or newer (minSdk 24)
-- ~52 MB
+- 52.3 MB
 - You'll need to allow your browser to "install unknown apps"
 
 **Your phone will warn you. That's expected, and it's about the app, not you.** Google Play Protect flags any app it hasn't seen before — Unplug is new and has almost no installs, so it has no reputation with Google. The warning means *"I don't know this app"*, **not** *"I found something bad"*.
@@ -112,7 +112,7 @@ When you open it, it asks for three things. Here's what each one actually does:
 | **Accessibility Service** | Sees which app is in front, and closes the app or drops the lock screen when you're out |
 | **Display over other apps** | Draws that lock screen on top of whatever you were using |
 
-Android shows a genuinely alarming warning when you enable an accessibility service — *"can read all screen content and perform actions"*. It shows that exact text for every accessibility app ever made, including screen readers and password managers. Unplug uses it to see which app is open and to press Back. It does not record your screen, read your keystrokes, or send content anywhere. There's no server to send it to.
+Android shows a genuinely alarming warning when you enable an accessibility service — *"can read all screen content and perform actions"*. It shows that exact text for every accessibility app ever made, including screen readers and password managers. Unplug uses it to see which app is open and to press Back. It does not record your screen, read your keystrokes, or send content anywhere. The only server request is the opt-out active-user ping described below; your app usage never leaves the phone.
 
 You can revoke all three, any time, in Android Settings.
 
@@ -232,14 +232,15 @@ Re-saving a number you didn't change isn't a change either — it never asks.
 
 ## Your data
 
-It's on your phone. That's the whole story, but concretely:
+Your app usage is on your phone. That's the whole story, but concretely:
 
 - Groups, limits, usage history and bonus time live in local storage on the device
 - Enforcement runs entirely on-device and reads those same local values
-- **The only things it ever fetches** are the GitHub Releases API and the raw `VERSION` file, to check whether a newer version exists — and, once, the release APK itself when you tap the update banner. Nothing about your usage, your groups, or you is ever in any of those requests.
-- No accounts, no analytics, no crash reporting, no tracking
+- **Update checks fetch** the GitHub Releases API and the raw `VERSION` file, and the release APK itself when you tap the update banner. Nothing about your usage, your groups, or you is in any of those requests.
+- **Active-user ping (on by default, opt out in Settings → Active User Tracking):** when you use Unplug — open it, resume it, hit a block screen or pass the open gate — it sends at most one ping per day to a small Cloudflare Worker. The ping contains the Android device ID (which the Worker scrambles with a server-side secret before storing), the app version name and the version code. The server stores only that scrambled ID, first/last-seen times and app version, so it can count distinct devices active in the last 2 days per version. It never stores app usage, blocked apps, groups, IP addresses or personal data. Reinstalling on the same phone keeps the same device count; a deleted app stops pinging and drops out of the active count after 2 days.
+- No accounts, no analytics SDKs, no crash reporting, no ad tracking
 
-If you don't believe that, it's searchable: grep the repo for `HttpClient`, `http`, and `WebView` and follow every call. There are two files that do network I/O — one checks for a new version, one downloads it — and neither sends anything outward.
+If you don't believe that, it's searchable: grep the repo for `HttpClient`, `http`, and `WebView` and follow every call. Network I/O is in `lib/services/update_checker.dart`, `lib/services/apk_downloader.dart`, `lib/services/active_user_tracker.dart` and the Worker in `worker/` — nothing else sends anything outward.
 
 ---
 
@@ -327,6 +328,7 @@ lib/
 │   ├── storage_service.dart        Local storage, bonus and limit maths
 │   ├── statistics_service.dart     Aggregates the local screen-time history
 │   ├── update_checker.dart         GitHub check, throttle, cache, fallback
+│   ├── active_user_tracker.dart    Opt-out anonymous daily active ping
 │   ├── usage_tracker.dart          Usage stats for the dashboard numbers
 │   ├── reward_gate.dart            The wait timer
 │   ├── settings_gate.dart          Which direction of a change needs a challenge
@@ -334,6 +336,7 @@ lib/
 └── android/app/src/main/kotlin/com/egbytest/unplug/
     ├── MainActivity.kt             Flutter bridge
     └── UsageAccessibilityService.kt   Foreground watch and enforcement
+worker/                           Cloudflare Worker + D1 for the opt-out active ping
 ```
 
 Enforcement lives entirely in the Kotlin service. It reads the same preferences
@@ -346,8 +349,9 @@ working while the app is closed.
 2. `aapt2 dump badging` on the built APK, to confirm the permissions are
    actually in the binary. Not the source — the binary.
 3. Network audit: every outbound request should be in
-   `lib/services/update_checker.dart`. There is no ad SDK and no analytics SDK
-   to find.
+   `lib/services/update_checker.dart`, `lib/services/apk_downloader.dart` or
+   `lib/services/active_user_tracker.dart`. There is no ad SDK and no
+   third-party analytics SDK to find.
 
 ---
 

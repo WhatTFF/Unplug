@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unplug — Free Android Screen Time Limiter</title>
-<meta name="description" content="Unplug is a free, open-source Android screen time limiter. Set daily app limits, block distracting tabs like Shorts and Reels, and add an intentional pause before you continue. No account or tracking.">
+<meta name="description" content="Unplug is a free, open-source Android screen time limiter. Set daily app limits, block distracting tabs like Shorts and Reels, and add an intentional pause before you continue. No account; your app usage stays local.">
 <meta name="theme-color" content="#000000">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://whattff.github.io/Unplug/">
 <meta property="og:locale" content="en_US">
 <meta property="og:site_name" content="Unplug">
 <meta property="og:title" content="Unplug — Android screen time limiter">
-<meta property="og:description" content="A free, open-source Android screen time limiter that blocks distracting tabs, not the apps you need. No account, tracking or cloud.">
+<meta property="og:description" content="A free, open-source Android screen time limiter that blocks distracting tabs, not the apps you need. No account or cloud; app usage stays local.">
 <meta property="og:image" content="https://whattff.github.io/Unplug/screenshots/home-page.jpg">
 <meta property="og:image:alt" content="Unplug Android app home screen showing today's screen time and app-group limits">
 <meta property="og:url" content="https://whattff.github.io/Unplug/">
@@ -513,8 +513,9 @@
         <p>Android shows the same text for every accessibility app ever made — screen readers
         and password managers included: <em>“can read all screen content and perform actions”</em>.</p>
         <p>Unplug uses it for two things: see which app is in front, and press Back. It does not
-        record your screen, read your keystrokes, or send content anywhere. There's no server to
-        send it to. You can revoke all three permissions at any time in Android Settings.</p>
+        record your screen, read your keystrokes, or send content anywhere. The only server request
+        is the opt-out active-user ping described below; your app usage never leaves the phone.
+        You can revoke all three permissions at any time in Android Settings.</p>
       </details>
 
       <details>
@@ -539,7 +540,7 @@
   <section id="data">
     <div class="wrap">
       <p class="eyebrow">Your data</p>
-      <h2>It's on your phone. That's the whole story.</h2>
+      <h2>Your app usage is on your phone. That's the whole story.</h2>
       <div class="cards">
         <div class="card">
           <h3>Stored locally</h3>
@@ -547,15 +548,24 @@
           Enforcement runs entirely on-device and reads those same values.</p>
         </div>
         <div class="card">
-          <h3>Two network calls, ever</h3>
-          <p>The GitHub Releases API and the raw <code>VERSION</code> file, to check whether a
-          newer version exists — and, once, the APK itself when you tap update. Nothing about
-          your usage, your groups or you is in either request.</p>
+          <h3>Updates only</h3>
+          <p>The GitHub Releases API and the raw <code>VERSION</code> file check whether a newer
+          version exists — and, once, the APK itself when you tap update. Nothing about your
+          usage, your groups or you is in either request.</p>
+        </div>
+        <div class="card">
+          <h3>One opt-out active ping</h3>
+          <p>Once a day when you use Unplug, it can send a scrambled Android device ID plus the
+          app version to a small Cloudflare Worker, so the developer can count active devices in
+          the last 2 days per version. No app usage, blocked apps or IP addresses are stored, and
+          reinstall on the same phone is not counted twice. Turn it off in Settings → Active User
+          Tracking.</p>
         </div>
         <div class="card">
           <h3>Nothing else</h3>
-          <p>No account, no sign-up, no cloud, no analytics, no crash reporting, no tracking.
-          No ad SDK. The only network code in the app is the update checker.</p>
+          <p>No account, no sign-up, no cloud, no analytics SDKs, no crash reporting, no ad SDK.
+          The only network code in the app is the update checker, APK downloader and active-user
+          ping.</p>
         </div>
       </div>
       <p class="lede" style="margin-top:20px">Don't take that on faith — grep the repository for

@@ -55,6 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   late int _waitSeconds;
   late int _resetHour;
   late bool _settingsLock;
+  late bool _activeTrackerEnabled;
   bool _checkingUpdate = false;
 
   @override
@@ -70,6 +71,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     _waitSeconds = _storage.waitSeconds;
     _resetHour = _storage.resetHour;
     _settingsLock = _storage.settingsLockEnabled;
+    _activeTrackerEnabled = _storage.activeTrackerEnabled;
   }
 
   /// Opens a sub-page and re-reads everything on the way back.
@@ -110,6 +112,12 @@ class _SettingsScreenState extends State<SettingsScreen>
         _storage.setSettingsLockEnabled(false);
       });
     }
+  }
+
+  Future<void> _toggleActiveTracker(bool value) async {
+    // Opting out is always free: it weakens tracking, not the blocker.
+    setState(() => _activeTrackerEnabled = value);
+    await _storage.setActiveTrackerEnabled(value);
   }
 
   // ─── New Group ────────────────────────────────────────────────────────────
@@ -421,6 +429,19 @@ class _SettingsScreenState extends State<SettingsScreen>
                           _settingsLock ? const Color(0xFF30D158) : null,
                       value: _settingsLock,
                       onChanged: _toggleLock,
+                    ),
+                    SettingsSwitchTile(
+                      icon: CupertinoIcons.chart_bar_fill,
+                      iconColor: const Color(0xFF5E5CE6),
+                      title: 'Active User Tracking',
+                      subtitle: _activeTrackerEnabled
+                          ? 'Sends one anonymous daily ping: scrambled device '
+                              'ID and app version only'
+                          : 'Off — no active-user pings are sent',
+                      subtitleColor:
+                          _activeTrackerEnabled ? null : const Color(0xFF30D158),
+                      value: _activeTrackerEnabled,
+                      onChanged: _toggleActiveTracker,
                     ),
                   ],
                 ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart' show Colors;
+import 'services/active_user_tracker.dart';
 import 'services/reward_gate.dart';
 import 'services/message_verification.dart';
 import 'services/storage_service.dart';
@@ -48,6 +49,7 @@ class _LockScreenPopupState extends State<LockScreenPopup> {
     super.initState();
     _targetMessage = _verifier.generateMessage();
     _textController.addListener(_onTextChanged);
+    unawaited(ActiveUserTracker().recordActivity());
     if (widget.skipCountdown) {
       _showOptions = true;
     } else {
@@ -105,6 +107,8 @@ class _LockScreenPopupState extends State<LockScreenPopup> {
       _storage.bonusRewardSeconds,
       usageMinutes: anchor,
     );
+    // Passing the lock screen through the open gate is activity too.
+    unawaited(ActiveUserTracker().recordActivity());
     if (mounted) Navigator.of(context).pop();
   }
 

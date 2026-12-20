@@ -94,6 +94,16 @@ class MainActivity : FlutterActivity() {
                 "getDeviceManufacturer" -> {
                     result.success(android.os.Build.MANUFACTURER)
                 }
+                // Used only by the opt-out active-user ping. The value is sent
+                // over HTTPS and hashed with a server-side secret, so the
+                // server never stores the raw Android ID.
+                "getAndroidId" -> {
+                    try {
+                        result.success(Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID))
+                    } catch (e: Exception) {
+                        result.error("ANDROID_ID_FAILED", e.message, null)
+                    }
+                }
                 "getInstalledApps" -> {
                     val pm = packageManager
                     Thread {

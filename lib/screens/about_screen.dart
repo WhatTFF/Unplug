@@ -40,14 +40,16 @@ class AboutScreen extends StatelessWidget {
             const SizedBox(height: 12),
             const SettingsSection(
               header: 'PRIVACY',
-              footer: 'Unplug has no accounts, no analytics and no server. '
-                  'Everything it knows about your usage stays on this phone.',
+              footer: 'Unplug has no accounts and no analytics SDKs. Your app '
+                  'usage stays on this phone. One anonymous daily ping sends a '
+                  'scrambled device ID and app version to count active users; '
+                  'turn it off in Settings → Active User Tracking.',
               children: [
                 SettingsTile(
                   icon: CupertinoIcons.lock_fill,
                   iconColor: Color(0xFF30D158),
                   title: 'Privacy',
-                  value: 'All local',
+                  value: 'Usage stays local',
                 ),
               ],
             ),

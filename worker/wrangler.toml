@@ -1,0 +1,11 @@
+name = "unplug-tracker"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "unplug-tracker"
+database_id = "61776093-7e7e-42c8-98e1-8783d1dc0b3d"
+
+[triggers]
+crons = ["17 4 * * *"]

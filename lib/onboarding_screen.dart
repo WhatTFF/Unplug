@@ -194,7 +194,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> with WidgetsBinding
                       'Google Play Protect may warn you during install because Unplug uses an Accessibility Service — a sensitive Android permission. '
                       'This is normal for sideloaded apps that monitor app usage.\n\n'
                       'To install: tap "More details" → "Install anyway".\n'
-                      'Unplug is fully open-source and does not collect any data.',
+                      'Unplug is fully open-source. Your app usage stays on your phone; '
+                      'the only server request is an anonymous active-user ping you can turn off.',
                       style: TextStyle(color: Colors.white70, height: 1.6, fontSize: 14),
                     ),
                   ],
@@ -223,8 +224,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> with WidgetsBinding
                     ),
                     SizedBox(height: 8),
                     Text(
-                      '✓  All data is stored locally on your device.\n'
-                      '✓  Nothing is ever sent to any server.\n'
+                      '✓  App usage, groups and limits stay on this device.\n'
+                      '✓  One anonymous daily active ping (scrambled device ID + app version) — turn it off in Settings.\n'
                       '✓  Fully open-source — inspect the code anytime.',
                       style: TextStyle(color: Colors.white70, height: 1.6, fontSize: 14),
                     ),

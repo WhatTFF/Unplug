@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'onboarding_screen.dart';
 import 'screens/root_screen.dart';
+import 'services/active_user_tracker.dart';
 import 'services/storage_service.dart';
 import 'services/app_closure_handler.dart';
 import 'utils/calm_scroll.dart';
@@ -29,13 +32,14 @@ class UnplugApp extends StatefulWidget {
   State<UnplugApp> createState() => _UnplugAppState();
 }
 
-class _UnplugAppState extends State<UnplugApp> {
+class _UnplugAppState extends State<UnplugApp> with WidgetsBindingObserver {
   static const MethodChannel _channel = MethodChannel('app_closure');
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Listen for native → Flutter lock screen requests
     // (fired by AccessibilityService when a blocked app is opened)
     _channel.setMethodCallHandler((call) async {
@@ -56,6 +60,19 @@ class _UnplugAppState extends State<UnplugApp> {
         return true;
       }
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(ActiveUserTracker().recordActivity());
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override

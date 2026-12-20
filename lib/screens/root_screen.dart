@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../home_screen.dart';
 import '../settings_screen.dart';
 import '../screens/statistics_screen.dart';
+import '../services/active_user_tracker.dart';
+import '../services/storage_service.dart';
 import '../widgets/floating_nav_bar.dart';
 
 /// Hosts the three destinations the floating bar switches between.
@@ -65,6 +69,53 @@ class _RootScreenState extends State<RootScreen> {
     super.initState();
     _pageController = PageController(initialPage: _homeTab);
     _pageController.addListener(_onPageScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _trackActivity());
+  }
+
+  /// Shows the one-time active-user notice, then records the first ping if
+  /// the user left tracking on. The ping itself is fire-and-forget and never
+  /// blocks the first frame or navigation.
+  Future<void> _trackActivity() async {
+    final storage = StorageService();
+    if (!storage.activeTrackerNoticeShown && mounted) {
+      await _showTrackerNotice();
+    }
+    if (!mounted) return;
+    unawaited(ActiveUserTracker().recordActivity());
+  }
+
+  Future<void> _showTrackerNotice() async {
+    final storage = StorageService();
+    final turnOff = await showCupertinoDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: const Text('Active user count'),
+        content: const Text(
+          'Unplug now counts active devices so it can see how many people '
+          'still use each version.\n\n'
+          'Once a day it sends one anonymous ping: a scrambled Android device '
+          'ID and the app version. No app usage, blocked apps or personal '
+          'data is sent.\n\n'
+          'You can turn this off any time in Settings → Active User Tracking.',
+        ),
+        actions: [
+          CupertinoDialogAction(
+            child: const Text('Turn off'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+          ),
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            child: const Text('OK'),
+            onPressed: () => Navigator.of(ctx).pop(false),
+          ),
+        ],
+      ),
+    );
+    await storage.setActiveTrackerNoticeShown();
+    if (turnOff == true) {
+      await storage.setActiveTrackerEnabled(false);
+    }
   }
 
   @override

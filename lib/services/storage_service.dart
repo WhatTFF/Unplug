@@ -76,6 +76,39 @@ class StorageService {
     await _prefs?.setBool('onboarding_complete', true);
   }
 
+  // ─── Active user ping ──────────────────────────────────────────────────────
+  // On by default, opt-out in Settings. Key names are Dart-only (the Kotlin
+  // service never reads them). The notice flag gates the first ping so nobody
+  // is counted before they have been told the ping exists.
+
+  static const String _activeTrackerEnabledKey = 'active_tracker_enabled';
+  static const String _activeTrackerNoticeShownKey =
+      'active_tracker_notice_shown';
+  static const String _activeTrackerLastPingDayKey =
+      'active_tracker_last_ping_day';
+
+  bool get activeTrackerEnabled =>
+      _prefs?.getBool(_activeTrackerEnabledKey) ?? true;
+
+  Future<void> setActiveTrackerEnabled(bool enabled) async {
+    await _prefs?.setBool(_activeTrackerEnabledKey, enabled);
+  }
+
+  bool get activeTrackerNoticeShown =>
+      _prefs?.getBool(_activeTrackerNoticeShownKey) ?? false;
+
+  Future<void> setActiveTrackerNoticeShown() async {
+    await _prefs?.setBool(_activeTrackerNoticeShownKey, true);
+  }
+
+  /// Local calendar day (`YYYY-MM-DD`) of the last successful ping.
+  String? get activeTrackerLastPingDay =>
+      _prefs?.getString(_activeTrackerLastPingDayKey);
+
+  Future<void> markActiveTrackerPinged(String day) async {
+    await _prefs?.setString(_activeTrackerLastPingDayKey, day);
+  }
+
   // ─── Bonus reward seconds ───────────────────────────────────────────────
   // How many SECONDS of bonus time a completed reward action grants.
   //

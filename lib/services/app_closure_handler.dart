@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import '../lock_screen_popup.dart';
+import 'active_user_tracker.dart';
 
 class AppClosureHandler {
   static final AppClosureHandler _instance = AppClosureHandler._internal();
@@ -75,6 +78,9 @@ class AppClosureHandler {
   /// Displays the LockScreen as full-screen route.
   /// Returns when lock screen is dismissed.
   Future<void> showLockScreen(BuildContext context, String appName, {String? bannedFeature, bool skipCountdown = false}) {
+    // A block screen is activity: the app is doing its job, so this is one of
+    // the triggers for the once-a-day active-user ping.
+    unawaited(ActiveUserTracker().recordActivity());
     return Navigator.of(context).push<void>(
       CupertinoPageRoute(
         builder: (_) => LockScreenPopup(
