@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unplug — Active Users</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="ic_launcher.png">
+<style>
+  :root {
+    --bg: #000;
+    --panel: #131316;
+    --panel-2: #1b1b1f;
+    --line: #26262b;
+    --text: #f5f5f7;
+    --muted: #9a9aa2;
+    --muted-2: #8a8a94;
+    --blue: #0a84ff;
+    --green: #30d158;
+    --radius: 16px;
+    --max: 880px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 20px; }
+  header { border-bottom: 1px solid var(--line); }
+  .nav { display: flex; align-items: center; gap: 10px; height: 58px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--text); }
+  .brand img { width: 26px; height: 26px; border-radius: 7px; }
+  .brand:hover { text-decoration: none; }
+  .hero { padding: 58px 0 34px; }
+  .eyebrow { color: var(--muted-2); text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.74rem; font-weight: 700; margin-bottom: 12px; }
+  h1 { line-height: 1.05; letter-spacing: -0.04em; margin: 0; font-size: clamp(3.6rem, 14vw, 6.4rem); font-weight: 800; color: var(--green); }
+  .unit { display: inline-block; margin-left: 8px; color: var(--muted); font-size: clamp(1rem, 3vw, 1.4rem); font-weight: 600; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); max-width: 62ch; margin: 12px 0 0; }
+  .lede strong { color: var(--text); font-weight: 600; }
+  .updated { color: var(--muted-2); font-size: 0.86rem; margin: 14px 0 0; }
+  section { padding: 34px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 1.1rem; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .hint { color: var(--muted-2); font-size: 0.86rem; margin: 0 0 18px; }
+  .versions { display: grid; gap: 10px; }
+  .version {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  }
+  .version-main { display: flex; flex-direction: column; min-width: 0; }
+  .version-name { font-weight: 700; }
+  .version-build { color: var(--muted-2); font-size: 0.82rem; }
+  .version-users { margin-left: auto; color: var(--green); font-weight: 700; white-space: nowrap; }
+  .status { color: var(--muted); font-size: 0.92rem; margin: 0; }
+  .retry {
+    margin-left: 8px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--panel-2); color: var(--text); font: inherit; cursor: pointer;
+  }
+  .retry:hover { background: #232329; }
+  .chart { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 8px; align-items: end; }
+  .day { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+  .day-value { color: var(--muted); font-size: 0.72rem; line-height: 1; }
+  .day-track { width: 100%; height: 150px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--line); }
+  .day-bar { width: 100%; max-width: 30px; margin: 0 auto; border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #64d2ff, #0a84ff); min-height: 3px; }
+  .day-label { color: var(--muted-2); font-size: 0.62rem; white-space: nowrap; }
+  .empty { color: var(--muted); }
+  footer { padding: 30px 0 44px; border-top: 1px solid var(--line); color: var(--muted-2); font-size: 0.86rem; }
+  footer p { margin: 0 0 8px; }
+  @media (max-width: 520px) {
+    .chart { gap: 4px; }
+    .day-label { font-size: 0.55rem; }
+    .day-track { height: 110px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="./"><img src="ic_launcher.png" alt=""> Unplug</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero" style="border-top: 0;">
+    <div class="eyebrow">Unplug tracker</div>
+    <h1><span id="active-count">—</span><span class="unit" id="active-unit">active users</span></h1>
+    <p class="lede">Devices that opened Unplug in the last <strong id="window-days">2</strong> days. Only devices running versions with the opt-out active-user ping are counted.</p>
+    <p class="updated" id="updated">Loading live stats…</p>
+  </section>
+
+  <section>
+    <h2>Versions</h2>
+    <p class="hint">Active devices grouped by the app version they last reported.</p>
+    <div id="versions" class="versions"><p class="status" id="versions-status">Loading…</p></div>
+  </section>
+
+  <section>
+    <h2>Daily active devices</h2>
+    <p class="hint">UTC days. Unique devices that sent a ping that day; a device can appear on consecutive days.</p>
+    <div id="chart" class="chart" aria-label="Daily active devices for the last 14 days"></div>
+    <p class="status" id="chart-status">Loading…</p>
+  </section>
+
+  <footer>
+    <p>Counts only: a scrambled device ID, app version and ping time. No app usage, blocked apps, groups or personal data is collected by the tracker. Opt out any time in the app under Settings → Active User Tracking.</p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var API_URL = 'https://unplug-tracker.emin-by.workers.dev/public-stats';
+  var activeCount = document.getElementById('active-count');
+  var activeUnit = document.getElementById('active-unit');
+  var windowDays = document.getElementById('window-days');
+  var updated = document.getElementById('updated');
+  var versionsEl = document.getElementById('versions');
+  var versionsStatus = document.getElementById('versions-status');
+  var chartEl = document.getElementById('chart');
+  var chartStatus = document.getElementById('chart-status');
+
+  function plural(n, one, many) {
+    return n === 1 ? one : many;
+  }
+
+  function renderVersions(versions) {
+    versionsEl.textContent = '';
+    if (!Array.isArray(versions) || versions.length === 0) {
+      versionsStatus = document.createElement('p');
+      versionsStatus.className = 'status empty';
+      versionsStatus.textContent = 'No active devices yet.';
+      versionsEl.appendChild(versionsStatus);
+      return;
+    }
+    versions.forEach(function (item) {
+      var users = Number(item.users) || 0;
+      var card = document.createElement('div');
+      card.className = 'version';
+
+      var main = document.createElement('div');
+      main.className = 'version-main';
+
+      var name = document.createElement('span');
+      name.className = 'version-name';
+      name.textContent = 'v' + String(item.version || '?');
+
+      var build = document.createElement('span');
+      build.className = 'version-build';
+      build.textContent = 'build ' + String(item.version_code != null ? item.version_code : '?');
+
+      main.appendChild(name);
+      main.appendChild(build);
+
+      var count = document.createElement('span');
+      count.className = 'version-users';
+      count.textContent = users + ' ' + plural(users, 'device', 'devices');
+
+      card.appendChild(main);
+      card.appendChild(count);
+      versionsEl.appendChild(card);
+    });
+  }
+
+  function utcDayKey(date) {
+    return date.toISOString().slice(0, 10);
+  }
+
+  function renderChart(daily) {
+    chartEl.textContent = '';
+    chartStatus.textContent = '';
+
+    var byDay = {};
+    if (Array.isArray(daily)) {
+      daily.forEach(function (row) {
+        if (row && row.day) byDay[String(row.day)] = Number(row.active) || 0;
+      });
+    }
+
+    var now = new Date();
+    var points = [];
+    var max = 1;
+    for (var i = 13; i >= 0; i--) {
+      var d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
+      var key = utcDayKey(d);
+      var value = byDay[key] || 0;
+      if (value > max) max = value;
+      points.push({ key: key, value: value, date: d });
+    }
+
+    points.forEach(function (point) {
+      var day = document.createElement('div');
+      day.className = 'day';
+      day.title = point.key + ' (UTC): ' + point.value + ' ' + plural(point.value, 'active device', 'active devices');
+      day.setAttribute('aria-label', day.title);
+
+      var valueEl = document.createElement('span');
+      valueEl.className = 'day-value';
+      valueEl.textContent = String(point.value);
+
+      var track = document.createElement('div');
+      track.className = 'day-track';
+
+      var bar = document.createElement('div');
+      bar.className = 'day-bar';
+      bar.style.height = point.value > 0 ? Math.max(6, (point.value / max) * 100) + '%' : '3px';
+      track.appendChild(bar);
+
+      var label = document.createElement('span');
+      label.className = 'day-label';
+      label.textContent = (point.date.getUTCMonth() + 1) + '/' + point.date.getUTCDate();
+
+      day.appendChild(valueEl);
+      day.appendChild(track);
+      day.appendChild(label);
+      chartEl.appendChild(day);
+    });
+  }
+
+  function showError(message) {
+    updated.textContent = message;
+    versionsEl.textContent = '';
+    var status = document.createElement('p');
+    status.className = 'status';
+    status.appendChild(document.createTextNode(message + ' '));
+    var retry = document.createElement('button');
+    retry.className = 'retry';
+    retry.type = 'button';
+    retry.textContent = 'Retry';
+    retry.addEventListener('click', load);
+    status.appendChild(retry);
+    versionsEl.appendChild(status);
+    chartEl.textContent = '';
+    chartStatus.textContent = '';
+  }
+
+  function load() {
+    updated.textContent = 'Loading live stats…';
+    versionsEl.textContent = '';
+    versionsStatus = document.createElement('p');
+    versionsStatus.className = 'status';
+    versionsStatus.textContent = 'Loading…';
+    versionsEl.appendChild(versionsStatus);
+    chartEl.textContent = '';
+    chartStatus.textContent = 'Loading…';
+
+    fetch(API_URL, { headers: { Accept: 'application/json' }, cache: 'no-store' })
+      .then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        var users = Number(data && data.activeUsers) || 0;
+        var days = Number(data && data.activeWindowDays) || 2;
+        activeCount.textContent = String(users);
+        activeUnit.textContent = plural(users, 'active user', 'active users');
+        windowDays.textContent = String(days);
+        if (data && data.generatedAt) {
+          var when = new Date(data.generatedAt);
+          var formatted = isNaN(when.getTime()) ? String(data.generatedAt) : when.toLocaleString();
+          updated.textContent = 'Updated ' + formatted + ' · active window: last ' + days + ' days';
+        } else {
+          updated.textContent = 'Active window: last ' + days + ' days';
+        }
+        renderVersions(data && data.versions);
+        renderChart(data && data.daily);
+      })
+      .catch(function () {
+        showError('Could not load live stats.');
+      });
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

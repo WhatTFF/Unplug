@@ -2,6 +2,7 @@
 //
 // POST /ping  { android_id, version, version_code }
 // GET  /stats (Authorization: Bearer <STATS_TOKEN>) -> aggregate counts only
+// GET  /public-stats -> same aggregate counts for the unlisted stats page
 //
 // The raw Android ID is never stored. It is HMAC-SHA256'd with TRACKER_SECRET
 // and only the digest is written to D1. One row per digest keeps a device
@@ -11,6 +12,7 @@
 const ACTIVE_WINDOW_DAYS = 2;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_BODY_BYTES = 1024;
+const PUBLIC_STATS_DAYS = 30;
 
 const VERSION_RE = /^\d+\.\d+\.\d+$/;
 const ANDROID_ID_RE = /^[A-Za-z0-9_-]{4,128}$/;
@@ -23,6 +25,9 @@ export default {
     }
     if (request.method === 'GET' && url.pathname === '/stats') {
       return handleStats(request, env);
+    }
+    if (request.method === 'GET' && url.pathname === '/public-stats') {
+      return handlePublicStats(env);
     }
     if (request.method === 'GET' && url.pathname === '/') {
       return json({ ok: true, service: 'unplug-active-tracker' }, 200);
@@ -145,6 +150,28 @@ async function handleStats(request, env) {
     ? Math.min(90, Math.max(1, Math.trunc(requestedDays)))
     : 30;
 
+  const result = await buildStats(env, days);
+  if (!result.ok) {
+    return json({ error: result.error }, result.status);
+  }
+  return json(result.payload, 200, { 'cache-control': 'no-store' });
+}
+
+async function handlePublicStats(env) {
+  if (!env.DB) {
+    return publicJson({ error: 'database not configured' }, 500);
+  }
+
+  const result = await buildStats(env, PUBLIC_STATS_DAYS);
+  if (!result.ok) {
+    return publicJson({ error: result.error }, result.status);
+  }
+  return publicJson(result.payload, 200, {
+    'cache-control': 'public, max-age=300',
+  });
+}
+
+async function buildStats(env, days) {
   const now = Date.now();
   const since = now - ACTIVE_WINDOW_DAYS * DAY_MS;
   const dailySince = new Date(now - days * DAY_MS).toISOString().slice(0, 10);
@@ -174,20 +201,27 @@ async function handleStats(request, env) {
       .bind(dailySince)
       .all();
 
-    return json(
-      {
+    return {
+      ok: true,
+      payload: {
         activeWindowDays: ACTIVE_WINDOW_DAYS,
         activeUsers: Number(active?.active ?? 0),
         versions: versions.results ?? [],
         daily: daily.results ?? [],
         generatedAt: new Date(now).toISOString(),
       },
-      200,
-    );
+    };
   } catch (e) {
     console.error('stats database error', e instanceof Error ? e.message : 'unknown');
-    return json({ error: 'database error' }, 500);
+    return { ok: false, status: 500, error: 'database error' };
   }
+}
+
+function publicJson(body, status = 200, headers = {}) {
+  return json(body, status, {
+    'access-control-allow-origin': '*',
+    ...headers,
+  });
 }
 
 async function prune(env) {
@@ -231,9 +265,12 @@ async function hmacHex(secret, value) {
     .join('');
 }
 
-function json(body, status = 200) {
+function json(body, status = 200, headers = {}) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8' },
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      ...headers,
+    },
   });
 }

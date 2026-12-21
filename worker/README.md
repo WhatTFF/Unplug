@@ -56,6 +56,13 @@ curl -H "Authorization: Bearer $STATS_TOKEN" \
 Returns active users in the last 2 days, per-version counts, and daily active
 counts (default last 30 days, `?days=1..90`). Only aggregates are returned.
 
+## Public stats endpoint
+
+`GET /public-stats` returns the same aggregate data without a token (last 30
+daily rows, CORS enabled, cached for 5 minutes) for the unlisted stats page at
+`docs/stats.html`. It returns no device hashes or personal data. The `/stats`
+endpoint remains token-protected.
+
 ## Retention
 
 A scheduled Worker run prunes `devices` older than 30 days and `device_daily`
