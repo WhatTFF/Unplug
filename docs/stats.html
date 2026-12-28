@@ -89,7 +89,7 @@
   <section class="hero" style="border-top: 0;">
     <div class="eyebrow">Unplug tracker</div>
     <h1><span id="active-count">—</span><span class="unit" id="active-unit">active users</span></h1>
-    <p class="lede">Devices that opened Unplug in the last <strong id="window-days">2</strong> days. Only devices running versions with the opt-out active-user ping are counted.</p>
+    <p class="lede">Devices that opened Unplug in the last <strong id="window-days">7</strong> days. Only devices running versions with the opt-out active-user ping are counted.</p>
     <p class="updated" id="updated">Loading live stats…</p>
   </section>
 
@@ -254,7 +254,7 @@
       })
       .then(function (data) {
         var users = Number(data && data.activeUsers) || 0;
-        var days = Number(data && data.activeWindowDays) || 2;
+        var days = Number(data && data.activeWindowDays) || 7;
         activeCount.textContent = String(users);
         activeUnit.textContent = plural(users, 'active user', 'active users');
         windowDays.textContent = String(days);

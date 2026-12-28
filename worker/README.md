@@ -1,7 +1,7 @@
 # Unplug active-user tracker Worker
 
 Anonymous daily heartbeat for Unplug. Counts distinct devices active in the
-last **2 days**, plus current version distribution. Opt-out in the app
+last **7 days**, plus current version distribution. Opt-out in the app
 (Settings → Active User Tracking).
 
 ## What is stored
@@ -12,7 +12,7 @@ last **2 days**, plus current version distribution. Opt-out in the app
 
 The raw Android ID is never stored. No app usage, blocked apps, groups, IP
 addresses, or personal data are stored or logged by the Worker. A deleted app
-stops pinging and drops out of the active count after 2 days. Reinstalling on
+stops pinging and drops out of the active count after 7 days. Reinstalling on
 the same phone produces the same device hash and is not counted twice.
 
 ## Deploy
@@ -53,7 +53,7 @@ curl -H "Authorization: Bearer $STATS_TOKEN" \
   https://unplug-tracker.emin-by.workers.dev/stats
 ```
 
-Returns active users in the last 2 days, per-version counts, and daily active
+Returns active users in the last 7 days, per-version counts, and daily active
 counts (default last 30 days, `?days=1..90`). Only aggregates are returned.
 
 ## Public stats endpoint

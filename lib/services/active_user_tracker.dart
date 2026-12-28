@@ -19,7 +19,7 @@ typedef PingSender = Future<bool> Function(
 /// The server keeps one row per scrambled device ID and updates its last-seen
 /// time. Reopening the app ten times, or reinstalling it on the same phone,
 /// updates the same row instead of creating a second user. A deleted app simply
-/// stops pinging, so the server drops it from the active count after two days
+/// stops pinging, so the server drops it from the active count after seven days
 /// without a ping.
 ///
 /// Opt-out in Settings, on by default, and never blocks the UI. Only the

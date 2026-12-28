@@ -7,9 +7,9 @@
 // The raw Android ID is never stored. It is HMAC-SHA256'd with TRACKER_SECRET
 // and only the digest is written to D1. One row per digest keeps a device
 // counted once across app opens, updates and reinstallations. A deleted app
-// stops pinging, so it leaves the active count after ACTIVE_WINDOW_DAYS.
+// stops pinging, so it leaves the active count after ACTIVE_WINDOW_DAYS (7).
 
-const ACTIVE_WINDOW_DAYS = 2;
+const ACTIVE_WINDOW_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_BODY_BYTES = 1024;
 const PUBLIC_STATS_DAYS = 30;
