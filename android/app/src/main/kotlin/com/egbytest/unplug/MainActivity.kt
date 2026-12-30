@@ -40,6 +40,7 @@ class MainActivity : FlutterActivity() {
     private var pendingApp: String? = null
     private var pendingFeature: String? = null
     private var pendingSkipCountdown: Boolean = false
+    private var pendingAccessibilityUnlock: Boolean = false
     private var lockScreenActive = false
     private var pendingNotificationPermission: MethodChannel.Result? = null
     private val NOTIFICATION_PERMISSION_REQUEST = 4711
@@ -328,11 +329,40 @@ class MainActivity : FlutterActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (pendingAccessibilityUnlock) {
+            pendingAccessibilityUnlock = false
+            sendAccessibilityUnlock()
+        }
         val app = pendingApp ?: return
         val feat = pendingFeature
         val skip = pendingSkipCountdown
         pendingApp = null; pendingFeature = null; pendingSkipCountdown = false
         enterLockScreenMode(app, feat ?: "", skip)
+    }
+
+    private fun sendAccessibilityUnlock() {
+        var attempts = 0
+        val h = android.os.Handler(android.os.Looper.getMainLooper())
+        fun trySend() {
+            attempts++
+            val engine = flutterEngine
+            if (engine != null && engine.dartExecutor.isExecutingDart && channel != null) {
+                channel!!.invokeMethod("showAccessibilityUnlock", null, object : MethodChannel.Result {
+                    override fun success(result: Any?) {
+                        if (result == false && attempts < 10) {
+                            h.postDelayed({ trySend() }, 300)
+                        }
+                    }
+                    override fun error(code: String, msg: String?, details: Any?) {
+                        if (attempts < 10) h.postDelayed({ trySend() }, 300)
+                    }
+                    override fun notImplemented() {}
+                })
+            } else if (attempts < 10) {
+                h.postDelayed({ trySend() }, 300)
+            }
+        }
+        h.postDelayed({ trySend() }, 200)
     }
 
     private fun enterLockScreenMode(app: String, feature: String, skipCountdown: Boolean) {
@@ -398,7 +428,14 @@ class MainActivity : FlutterActivity() {
         return super.onKeyDown(key, event)
     }
 
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleIntent(intent) }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+        if (pendingAccessibilityUnlock) {
+            pendingAccessibilityUnlock = false
+            sendAccessibilityUnlock()
+        }
+    }
 
     override fun onDestroy() {
         usageExecutor.shutdown()
@@ -406,6 +443,10 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun handleIntent(intent: Intent) {
+        if (intent.getBooleanExtra("SHOW_ACCESSIBILITY_UNLOCK", false)) {
+            pendingAccessibilityUnlock = true
+            intent.removeExtra("SHOW_ACCESSIBILITY_UNLOCK")
+        }
         val app = intent.getStringExtra("SHOW_LOCK_SCREEN_APP_NAME") ?: return
         pendingApp = app
         pendingFeature = intent.getStringExtra("SHOW_LOCK_SCREEN_FEATURE_NAME")

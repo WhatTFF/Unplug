@@ -5,6 +5,7 @@ import 'donate_screen.dart';
 import 'generated/app_version.dart';
 import 'models/app_group.dart';
 import 'screens/about_screen.dart';
+import 'screens/accessibility_protection_screen.dart';
 import 'screens/group_settings_screen.dart';
 import 'screens/rewards_screen.dart';
 import 'screens/tab_blockers_screen.dart';
@@ -56,6 +57,8 @@ class _SettingsScreenState extends State<SettingsScreen>
   late int _resetHour;
   late bool _settingsLock;
   late bool _activeTrackerEnabled;
+  late bool _accessibilityGuard;
+  late bool _accessibilityLockdown;
   bool _checkingUpdate = false;
 
   @override
@@ -72,6 +75,8 @@ class _SettingsScreenState extends State<SettingsScreen>
     _resetHour = _storage.resetHour;
     _settingsLock = _storage.settingsLockEnabled;
     _activeTrackerEnabled = _storage.activeTrackerEnabled;
+    _accessibilityGuard = _storage.accessibilityGuardEnabled;
+    _accessibilityLockdown = _storage.accessibilityLockdownEnabled;
   }
 
   /// Opens a sub-page and re-reads everything on the way back.
@@ -380,6 +385,22 @@ class _SettingsScreenState extends State<SettingsScreen>
                       subtitle: 'Short-form tabs inside apps you keep using',
                       value: '$_activeBlockerCount on',
                       onTap: () => _open(const TabBlockersScreen()),
+                    ),
+                    SettingsTile(
+                      icon: CupertinoIcons.lock_fill,
+                      iconColor: _accessibilityGuard
+                          ? const Color(0xFF30D158)
+                          : const Color(0xFFFF3B30),
+                      title: 'Accessibility Protection',
+                      subtitle: _accessibilityLockdown
+                          ? 'Complete Lockdown is on'
+                          : 'Challenge before Accessibility can be turned off',
+                      value: _accessibilityLockdown
+                          ? 'Locked'
+                          : (_accessibilityGuard ? 'On' : 'Off'),
+                      onTap: () => _open(
+                        const AccessibilityProtectionScreen(),
+                      ),
                     ),
                   ],
                 ),

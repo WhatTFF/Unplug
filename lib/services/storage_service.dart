@@ -218,6 +218,91 @@ class StorageService {
     await _prefs?.setBool('settings_lock_enabled', value);
   }
 
+  // ─── Accessibility protection ───────────────────────────────────────────────
+  // Guards Android's Accessibility settings page while the accessiblity service
+  // is alive. The Kotlin service reads these keys directly from
+  // FlutterSharedPreferences (prefixed "flutter."), so the key names are a
+  // cross-language contract.
+
+  /// How long an unlock challenge opens the guard for, in milliseconds.
+  static const int accessibilityUnlockPassMs = 3 * 60 * 1000;
+
+  /// Allowed multipliers, stored in tenths so 1.5x is exact (no floating
+  /// comparison or rounding drift between Dart and Kotlin).
+  static const List<int> accessibilityGuardMultiplierOptions = [15, 20, 30, 50];
+
+  static const int defaultAccessibilityGuardMultiplierTenths = 15;
+
+  /// Complete lockdown is irreversible from inside the app. It also implies
+  /// the guard is on, so a stale/missing guard flag cannot open a hole.
+  bool get accessibilityLockdownEnabled =>
+      _prefs?.getBool('accessibility_lockdown') ?? false;
+
+  bool get accessibilityGuardEnabled =>
+      accessibilityLockdownEnabled ||
+      (_prefs?.getBool('accessibility_guard_enabled') ?? false);
+
+  int get accessibilityGuardMultiplierTenths {
+    final stored = _prefs?.getInt('accessibility_guard_multiplier');
+    if (stored != null && accessibilityGuardMultiplierOptions.contains(stored)) {
+      return stored;
+    }
+    return defaultAccessibilityGuardMultiplierTenths;
+  }
+
+  /// E.g. 1.5, 2.0, 3.0, 5.0.
+  double get accessibilityGuardMultiplier =>
+      accessibilityGuardMultiplierTenths / 10.0;
+
+  /// The wait half of the guard's unlock challenge, after the multiplier.
+  /// Rounded up so a multiplier can never shorten the base wait.
+  int get accessibilityGuardWaitSeconds =>
+      (waitSeconds * accessibilityGuardMultiplierTenths + 9) ~/ 10;
+
+  /// The typing half. Base is the existing 50-word message; every allowed
+  /// multiplier lands on a whole number of words (75, 100, 150, 250).
+  int get accessibilityGuardWordCount =>
+      (50 * accessibilityGuardMultiplierTenths) ~/ 10;
+
+  /// Unix millis until which the guard is temporarily unlocked. Native reads
+  /// this key directly.
+  int get accessibilityUnlockUntilMs =>
+      _prefs?.getInt('accessibility_unlock_until') ?? 0;
+
+  bool get accessibilityUnlockActive =>
+      DateTime.now().millisecondsSinceEpoch < accessibilityUnlockUntilMs;
+
+  Future<void> grantAccessibilityUnlockPass() async {
+    await _prefs?.setInt(
+      'accessibility_unlock_until',
+      DateTime.now().millisecondsSinceEpoch + accessibilityUnlockPassMs,
+    );
+  }
+
+  Future<void> clearAccessibilityUnlockPass() async {
+    await _prefs?.setInt('accessibility_unlock_until', 0);
+  }
+
+  /// Turning the guard on is free; turning it off is only possible while not
+  /// in lockdown.
+  Future<void> setAccessibilityGuardEnabled(bool value) async {
+    if (!value && accessibilityLockdownEnabled) return;
+    await _prefs?.setBool('accessibility_guard_enabled', value);
+  }
+
+  /// One-way. `false` is deliberately ignored: no UI or code path can undo
+  /// Complete Lockdown. Uninstalling or clearing app data resets storage.
+  Future<void> setAccessibilityLockdownEnabled(bool value) async {
+    if (!value) return;
+    await _prefs?.setBool('accessibility_lockdown', true);
+    await _prefs?.setBool('accessibility_guard_enabled', true);
+  }
+
+  Future<void> saveAccessibilityGuardMultiplierTenths(int tenths) async {
+    if (!accessibilityGuardMultiplierOptions.contains(tenths)) return;
+    await _prefs?.setInt('accessibility_guard_multiplier', tenths);
+  }
+
   // ─── Global In-App Tab Blockers ────────────────────────────────────────────
 
   List<BannedFeature> loadGlobalTabBlockers() {

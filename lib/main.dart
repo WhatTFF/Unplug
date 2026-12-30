@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'onboarding_screen.dart';
+import 'screens/accessibility_unlock_screen.dart';
 import 'screens/root_screen.dart';
 import 'services/active_user_tracker.dart';
 import 'services/storage_service.dart';
@@ -57,6 +58,15 @@ class _UnplugAppState extends State<UnplugApp> with WidgetsBindingObserver {
           skipCountdown: skipCountdown,
         );
         _channel.invokeMethod('lockScreenDismissed');
+        return true;
+      }
+      if (call.method == 'showAccessibilityUnlock') {
+        final nav = navigatorKey.currentState;
+        if (nav == null) return false;
+        nav.push(CupertinoPageRoute(
+          builder: (_) => const AccessibilityUnlockScreen(),
+          settings: const RouteSettings(name: 'accessibility_unlock'),
+        ));
         return true;
       }
     });

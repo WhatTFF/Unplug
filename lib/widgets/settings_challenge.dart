@@ -23,11 +23,22 @@ mixin SettingsChallenge<T extends StatefulWidget> on State<T> {
   ///
   /// Callers pass only changes that *loosen* a setting. Tightening is always
   /// applied directly — see `settings_gate.dart` for why.
-  void confirmChange(VoidCallback action) {
-    if (!_challengeStorage.settingsLockEnabled) {
+  ///
+  /// [force] bypasses the global Settings Lock switch for locks that own their
+  /// own gate (Accessibility Protection). [multiplierTenths] scales both
+  /// halves of the challenge, 10 = 1x, 15 = 1.5x, 20 = 2x, 30 = 3x, 50 = 5x.
+  void confirmChange(
+    VoidCallback action, {
+    bool force = false,
+    int multiplierTenths = 10,
+  }) {
+    if (!force && !_challengeStorage.settingsLockEnabled) {
       action();
       return;
     }
+    final waitSeconds =
+        (_challengeStorage.waitSeconds * multiplierTenths + 9) ~/ 10;
+    final wordCount = (50 * multiplierTenths) ~/ 10;
     showCupertinoModalPopup(
       context: context,
       builder: (_) => CupertinoActionSheet(
@@ -41,7 +52,7 @@ mixin SettingsChallenge<T extends StatefulWidget> on State<T> {
                 context,
                 action,
                 () {},
-                totalSeconds: _challengeStorage.waitSeconds,
+                totalSeconds: waitSeconds,
               );
             },
             child: Row(
@@ -50,9 +61,11 @@ mixin SettingsChallenge<T extends StatefulWidget> on State<T> {
                 const Icon(CupertinoIcons.clock_fill,
                     color: Color(0xFF0A84FF), size: 18),
                 const SizedBox(width: 8),
-                Text(
-                  'Wait ${formatWaitLabel(_challengeStorage.waitSeconds)}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                Flexible(
+                  child: Text(
+                    'Wait ${formatWaitLabel(waitSeconds)}',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
               ],
             ),
@@ -60,15 +73,18 @@ mixin SettingsChallenge<T extends StatefulWidget> on State<T> {
           CupertinoActionSheetAction(
             onPressed: () {
               Navigator.pop(context);
-              typeToUnlock(action);
+              typeToUnlock(action, wordCount: wordCount);
             },
-            child: const Row(
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(CupertinoIcons.pencil, color: Color(0xFF0A84FF), size: 18),
-                SizedBox(width: 8),
-                Text('Type 50 words',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const Icon(CupertinoIcons.pencil,
+                    color: Color(0xFF0A84FF), size: 18),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text('Type $wordCount words',
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                ),
               ],
             ),
           ),
@@ -96,15 +112,15 @@ mixin SettingsChallenge<T extends StatefulWidget> on State<T> {
     }
   }
 
-  void typeToUnlock(VoidCallback action) {
+  void typeToUnlock(VoidCallback action, {int wordCount = 50}) {
     final ctrl = TextEditingController();
-    final target = MessageVerification().generateMessage();
+    final target = MessageVerification().generateMessageForWordCount(wordCount);
 
     showCupertinoDialog(
       context: context,
       builder: (_) => StatefulBuilder(
         builder: (ctx, setInner) {
-          int wordCount = ctrl.text
+          int typedWords = ctrl.text
               .trim()
               .split(RegExp(r'\s+'))
               .where((w) => w.isNotEmpty)
@@ -115,29 +131,34 @@ mixin SettingsChallenge<T extends StatefulWidget> on State<T> {
               children: [
                 Icon(CupertinoIcons.pencil_outline, size: 18),
                 SizedBox(width: 6),
-                Text('Type to Confirm'),
+                Flexible(child: Text('Type to Confirm')),
               ],
             ),
             content: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF2C2C2E),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    target,
-                    style: const TextStyle(
-                        fontSize: 11, color: Colors.white60, height: 1.5),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 180),
+                  child: SingleChildScrollView(
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF2C2C2E),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        target,
+                        style: const TextStyle(
+                            fontSize: 11, color: Colors.white60, height: 1.5),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
                 CupertinoTextField(
                   controller: ctrl,
-                  maxLines: 4,
+                  maxLines: 5,
                   style: const TextStyle(color: Colors.white),
                   placeholder: 'Type exact message (no copy-paste)...',
                   inputFormatters: [NoPasteFormatter()],
@@ -146,9 +167,9 @@ mixin SettingsChallenge<T extends StatefulWidget> on State<T> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '$wordCount / 50 words',
+                  '$typedWords / $wordCount words',
                   style: TextStyle(
-                    color: wordCount >= 50
+                    color: typedWords >= wordCount
                         ? const Color(0xFF30D158)
                         : Colors.white54,
                     fontSize: 12,
@@ -165,7 +186,8 @@ mixin SettingsChallenge<T extends StatefulWidget> on State<T> {
                 isDefaultAction: true,
                 child: const Text('Verify'),
                 onPressed: () {
-                  if (MessageVerification().verifyMessage(ctrl.text)) {
+                  if (MessageVerification()
+                      .verifyMessageForWordCount(ctrl.text, wordCount)) {
                     Navigator.pop(ctx);
                     action();
                   } else {

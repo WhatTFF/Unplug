@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <strong>Version 3.0.8</strong> · Android 7.0+ · Free · Open source · No accounts
+  <strong>Version 3.0.9</strong> · Android 7.0+ · Free · Open source · No accounts
 </p>
 
 ---
@@ -66,7 +66,7 @@ There's no Play Store listing. Get the APK from the
 [releases page](https://github.com/WhatTFF/Unplug/releases/latest), or install it from the
 [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=unplug).
 
-**3.0.8 is the current release, and the in-app banner will offer it.** The
+**3.0.9 is the current release, and the in-app banner will offer it.** The
 update banner has two extra buttons besides tap-to-update:
 
 - **Update via Orion Store** opens the
@@ -86,18 +86,25 @@ downloaded. Nothing needs downloading twice. If the install genuinely fails,
 the banner says so and offers a retry rather than quietly sending you to a
 browser.
 
-## What's new in 3.0.8
+## What's new in 3.0.9
 
-Unplug 3.0.8 adds an anonymous active-user count so the developer can see how many devices still use each version. On first launch after updating, a one-time notice explains the ping and offers to turn it off. After that, Unplug sends at most one ping per day: a scrambled Android device ID plus the app version name and version code. Reinstalling on the same phone counts as the same device; a deleted app stops pinging and drops out of the active count after seven days. No app usage, blocked apps, groups or personal data is sent. Turn it off any time in **Settings → Active User Tracking**.
+Unplug 3.0.9 adds **Accessibility Protection** under **Settings → Blocking → Accessibility Protection**.
 
-It includes everything from 3.0.7 (the startup freeze fix) and earlier 3.0.x releases, built on the 3.0.0 UI refresh. Your app usage remains on your device.
+- **Prevent Turning Off Accessibility** guards Unplug's own Accessibility service page in Android Settings. Opening it shows a guard overlay; passing the wait-or-type challenge grants a **3-minute pass**, then the guard re-locks.
+- The challenge scales with the **Unlock Multiplier**: 1.5x (45s / 75 words), 2x (1m / 100 words), 3x (1m 30s / 150 words), 5x (2m 30s / 250 words).
+- **Complete Lockdown** turns the guard on permanently and removes the unlock option from the overlay. It cannot be switched off inside Unplug.
+- Raising the multiplier is free; lowering it asks for the current multiplied challenge while the guard is on.
+- On ColorOS/OxygenOS, the guard covers Unplug's service detail page under **Accessibility → Downloaded apps → Unplug**; the Downloaded apps list itself remains usable.
+- No notification or foreground service is added. Escape hatches remain: force-stop, clear app data and uninstall are still available through Android's App Info screen (for example **Settings → Apps → Unplug**).
+
+It includes everything from 3.0.8 and earlier 3.0.x releases, built on the 3.0.0 UI refresh. Your app usage remains on your device.
 
 For installation details, see [Install it](#install-it). For the complete version history, visit the [GitHub releases](https://github.com/WhatTFF/Unplug/releases).
 
 
 
 - Android 7.0 or newer (minSdk 24)
-- 52.3 MB
+- 52.5 MB
 - You'll need to allow your browser to "install unknown apps"
 
 **Your phone will warn you. That's expected, and it's about the app, not you.** Google Play Protect flags any app it hasn't seen before — Unplug is new and has almost no installs, so it has no reputation with Google. The warning means *"I don't know this app"*, **not** *"I found something bad"*.

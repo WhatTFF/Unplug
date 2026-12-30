@@ -44,6 +44,19 @@ private fun SharedPreferences.getFlutterInt(key: String, default: Int): Int {
     }
 }
 
+private fun SharedPreferences.getFlutterLong(key: String, default: Long): Long {
+    return try {
+        val value = all[key] ?: return default
+        when (value) {
+            is Long -> value
+            is Int -> value.toLong()
+            else -> default
+        }
+    } catch (_: Exception) {
+        default
+    }
+}
+
 class UsageAccessibilityService : AccessibilityService() {
 
     private val TAG = "UsageService"
@@ -68,11 +81,58 @@ class UsageAccessibilityService : AccessibilityService() {
     // two opt-in interstitials, which are not a penalty and must yield to a
     // real block. Without this, a group sitting at its limit would show the
     // open gate on launch and swallow the block that was already owed.
-    //   ""          none
-    //   "block"     time exhausted / banned feature — unclosable
-    //   "gate"      open gate — Open / Go back buttons after the countdown
-    //   "reminder"  break reminder — Close button after the countdown
+    //   ""                  none
+    //   "block"             time exhausted / banned feature — unclosable
+    //   "gate"              open gate — Open / Go back buttons after the countdown
+    //   "reminder"          break reminder — Close button after the countdown
+    //   "accessibility_guard" guard over Android's Accessibility settings page
     private var overlayMode = ""
+
+    // ─── Accessibility protection guard ─────────────────────────────────
+    //
+    // While enabled, Unplug covers the Settings page where its Accessibility
+    // service can be turned off. Guarded mode offers a challenge and then a
+    // 3-minute unlock pass; Complete Lockdown has no unlock at all. Android
+    // still owns the real toggle, so this is a guard, not a system policy:
+    // force-stop, clearing app data and uninstalling remain possible.
+    private val guardHandler = Handler(Looper.getMainLooper())
+    private var lastGuardPagePkg = ""
+    private var settingsPackageCache: Set<String>? = null
+    private var guardUnlockLaunching = false
+    private val guardUnlockClear = Runnable { guardUnlockLaunching = false }
+
+    private val guardRearm = Runnable {
+        try {
+            val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            if (!isAccessibilityGuardOn(prefs)) return@Runnable
+            val until = prefs.getFlutterLong("flutter.accessibility_unlock_until", 0L)
+            val now = System.currentTimeMillis()
+            if (until > now) {
+                scheduleGuardRearm(until - now)
+                return@Runnable
+            }
+            if (overlayActive && overlayMode == "accessibility_guard") return@Runnable
+            val pkg = lastGuardPagePkg
+            if (pkg.isNotEmpty() && isGuardedAccessibilityPage(pkg, null)) {
+                showAccessibilityGuardOverlay(prefs)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "guard rearm error", e)
+        }
+    }
+
+    private fun isAccessibilityGuardOn(prefs: SharedPreferences): Boolean =
+        prefs.getBoolean("flutter.accessibility_lockdown", false) ||
+            prefs.getBoolean("flutter.accessibility_guard_enabled", false)
+
+    private fun scheduleGuardRearm(delayMs: Long) {
+        guardHandler.removeCallbacks(guardRearm)
+        if (delayMs <= 0L) {
+            guardHandler.post(guardRearm)
+            return
+        }
+        guardHandler.postDelayed(guardRearm, delayMs + 150L)
+    }
 
     // ─── Foreground package tracking ─────────────────────────────────────
     //
@@ -212,7 +272,17 @@ class UsageAccessibilityService : AccessibilityService() {
                 onForegroundChanged(pkg)
             }
 
+            if (pkg == packageName) {
+                // Our own Activity came to the front: the unlock challenge is
+                // up, so stop suppressing the guard's Settings overlay.
+                guardUnlockLaunching = false
+                guardHandler.removeCallbacks(guardUnlockClear)
+            }
             if (pkg == packageName || pkg == "com.android.systemui" || pkg.startsWith("com.systemui")) return
+
+            if (isSettingsPackage(pkg)) {
+                if (handleAccessibilityGuard(pkg, event)) return
+            }
 
             Log.i(TAG, "event: $pkg (type=$type)")
 
@@ -1201,6 +1271,247 @@ class UsageAccessibilityService : AccessibilityService() {
         }
     }
 
+    // ─── Accessibility protection guard ─────────────────────────────────
+
+    private fun settingsPackages(): Set<String> {
+        val cached = settingsPackageCache
+        if (cached != null) return cached
+        val out = mutableSetOf(
+            "com.android.settings",
+            "com.samsung.android.settings",
+            "com.huawei.systemmanager",
+            "com.huawei.settings",
+            "com.miui.securitycenter",
+            "com.coloros.safecenter",
+            "com.oplus.safecenter",
+            "com.vivo.settings",
+            "com.zte.settings",
+            "com.transsion.settings",
+        )
+        try {
+            val pm = packageManager
+            for (action in listOf(
+                Settings.ACTION_SETTINGS,
+                Settings.ACTION_ACCESSIBILITY_SETTINGS,
+            )) {
+                val intent = Intent(action)
+                val resolved = pm.resolveActivity(intent, 0)
+                val p = resolved?.activityInfo?.packageName
+                if (!p.isNullOrEmpty()) out.add(p)
+            }
+        } catch (_: Exception) {}
+        settingsPackageCache = out
+        return out
+    }
+
+    private fun isSettingsPackage(pkg: String): Boolean =
+        settingsPackages().contains(pkg)
+
+    /**
+     * True when the visible Settings page is about Accessibility and mentions
+     * Unplug, while not being Unplug's App Info page.
+     *
+     * App Info is deliberately excluded: force-stop, clear data and uninstall
+     * must stay reachable, since they are the user's escape hatches.
+     */
+    private fun isGuardedAccessibilityPage(pkg: String, event: AccessibilityEvent?): Boolean {
+        var hasUnplug = false
+        var hasAccessibility = false
+        var hasSwitchControl = false
+        var hasAppInfoActions = false
+        var scanned = false
+        try {
+            val eventClass = event?.className?.toString()?.lowercase() ?: ""
+            if (eventClass.contains("accessibility")) hasAccessibility = true
+            event?.text?.forEach { seq ->
+                val t = seq.toString().lowercase()
+                if (t.contains("unplug")) hasUnplug = true
+                if (t.contains("accessibility") || t.contains("attention management")) {
+                    hasAccessibility = true
+                }
+            }
+
+            fun scan(node: AccessibilityNodeInfo?, depth: Int) {
+                if (node == null || depth > 40) return
+                try {
+                    if (node.isVisibleToUser) {
+                        val text = (node.text?.toString() ?: "").lowercase()
+                        val desc = (node.contentDescription?.toString() ?: "").lowercase()
+                        val cls = (node.className?.toString() ?: "").lowercase()
+                        val vid = (node.viewIdResourceName?.toString() ?: "").lowercase()
+                        val content = "$text $desc"
+                        if (content.contains("unplug")) hasUnplug = true
+                        if (content.contains("accessibility") ||
+                            content.contains("attention management") ||
+                            cls.contains("accessibility") ||
+                            vid.contains("accessibility")) {
+                            hasAccessibility = true
+                        }
+                        if (cls.contains("switch") ||
+                            cls.contains("togglebutton") ||
+                            vid.contains("switch_widget") ||
+                            vid.contains("switch_layout") ||
+                            vid.contains("toggle")) {
+                            hasSwitchControl = true
+                        }
+                        // App Info actions (not the "App info" row on the
+                        // service detail page): these mark the escape-hatch
+                        // page where force-stop/clear data/uninstall live.
+                        if (content.contains("force stop") ||
+                            content.contains("uninstall") ||
+                            content.contains("clear storage") ||
+                            content.contains("storage & cache") ||
+                            content.contains("clear data") ||
+                            content.contains("clear all data") ||
+                            content.contains("delete app")) {
+                            hasAppInfoActions = true
+                        }
+                    }
+                    val count = node.childCount
+                    for (i in 0 until count) {
+                        val child = node.getChild(i) ?: continue
+                        scan(child, depth + 1)
+                        child.recycle()
+                    }
+                } catch (_: Exception) {}
+            }
+
+            val activeRoot = rootInActiveWindow
+            if (activeRoot != null) {
+                scanned = true
+                val rootPkg = activeRoot.packageName?.toString()?.trim() ?: ""
+                if (rootPkg == pkg || rootPkg.isEmpty()) scan(activeRoot, 0)
+                activeRoot.recycle()
+            }
+            val windowList = windows ?: emptyList()
+            for (w in windowList) {
+                val root = w.root ?: continue
+                val rootPkg = root.packageName?.toString()?.trim()
+                if (rootPkg == pkg) {
+                    scanned = true
+                    scan(root, 0)
+                }
+                root.recycle()
+            }
+        } catch (e: Exception) {
+            Log.i(TAG, "guard scan error: ${e.message}")
+        }
+        if (!scanned) return false
+        val guarded = hasUnplug && hasAccessibility &&
+            hasSwitchControl && !hasAppInfoActions
+        if (hasUnplug) {
+            Log.i(
+                TAG,
+                "guard scan: unplug=$hasUnplug accessibility=$hasAccessibility " +
+                    "switch=$hasSwitchControl appInfoActions=$hasAppInfoActions -> $guarded",
+            )
+        }
+        return guarded
+    }
+
+    /**
+     * Returns true when this event was consumed by the guard. When the guard
+     * is off or the page is unrelated, returns false and normal processing
+     * continues.
+     */
+    private fun handleAccessibilityGuard(pkg: String, event: AccessibilityEvent?): Boolean {
+        try {
+            val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            if (!isAccessibilityGuardOn(prefs)) {
+                if (overlayActive && overlayMode == "accessibility_guard") removeOverlay()
+                return false
+            }
+            if (overlayActive && overlayMode == "accessibility_guard") return true
+            if (guardUnlockLaunching) return true
+            if (!isGuardedAccessibilityPage(pkg, event)) {
+                return false
+            }
+            lastGuardPagePkg = pkg
+            val now = System.currentTimeMillis()
+            val until = prefs.getFlutterLong("flutter.accessibility_unlock_until", 0L)
+            if (until > now) {
+                scheduleGuardRearm(until - now)
+                return true
+            }
+            showAccessibilityGuardOverlay(prefs)
+            return true
+        } catch (e: Exception) {
+            Log.e(TAG, "accessibility guard error", e)
+            return false
+        }
+    }
+
+    private fun showAccessibilityGuardOverlay(prefs: SharedPreferences) {
+        if (!canDrawOverlay()) {
+            Log.i(TAG, "accessibility guard overlay skipped: no overlay permission")
+            return
+        }
+        if (overlayActive) {
+            if (overlayMode == "accessibility_guard") return
+            removeOverlay()
+        }
+        try {
+            val ctx = applicationContext
+            val lockdown = prefs.getBoolean("flutter.accessibility_lockdown", false)
+            val root = overlayRoot(ctx)
+            overlayMode = "accessibility_guard"
+
+            root.addView(overlayText(ctx, "🔒", 44f, Color.WHITE))
+            root.addView(overlayText(
+                ctx,
+                if (lockdown) "Complete Lockdown" else "Accessibility Locked",
+                22f,
+                Color.WHITE,
+                bold = true,
+            ))
+            val sub = if (lockdown) {
+                "Accessibility protection cannot be turned off from Unplug.\n" +
+                    "Uninstall or clear app data to remove it."
+            } else {
+                "Turning off Unplug's Accessibility service is protected.\n" +
+                    "Complete the challenge for a 3-minute unlock."
+            }
+            root.addView(overlayText(ctx, sub, 15f, Color.parseColor("#B3B3B3"), padTop = 8))
+
+            val choices = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                visibility = View.VISIBLE
+                setPadding(dp(32), dp(24), dp(32), dp(32))
+            }
+            if (!lockdown) {
+                choices.addView(overlayButton(ctx, "Unlock for 3 minutes", true) {
+                    Log.i(TAG, "accessibility guard unlock requested")
+                    removeOverlay()
+                    guardUnlockLaunching = true
+                    guardHandler.removeCallbacks(guardUnlockClear)
+                    guardHandler.postDelayed(guardUnlockClear, 3000L)
+                    val i = Intent(this, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        putExtra("SHOW_ACCESSIBILITY_UNLOCK", true)
+                    }
+                    startActivity(i)
+                })
+            }
+            choices.addView(overlayButton(ctx, "Leave Settings", false) {
+                Log.i(TAG, "accessibility guard left settings")
+                removeOverlay()
+                performGlobalAction(GLOBAL_ACTION_HOME)
+            })
+            root.addView(choices)
+
+            startOverlay(root, "accessibility_guard", withCountdown = false)
+            if (overlayActive) {
+                overlayChoices = choices
+                choices.visibility = View.VISIBLE
+            }
+            Log.i(TAG, "accessibility guard overlay shown (lockdown=$lockdown)")
+        } catch (e: Exception) {
+            Log.e(TAG, "accessibility guard overlay error", e)
+            removeOverlay()
+        }
+    }
+
     // ─── Continuous-use session (break reminder) ────────────────────────
 
     /** Called from the under-limit branch of checkAndBlock, on every event. */
@@ -1689,7 +2000,7 @@ class UsageAccessibilityService : AccessibilityService() {
      * beforehand would be wiped here and the overlay would come up with no
      * idea what it is.
      */
-    private fun startOverlay(root: View, mode: String) {
+    private fun startOverlay(root: View, mode: String, withCountdown: Boolean = true) {
         if (!canDrawOverlay()) {
             // Only the block overlay has a Flutter fallback worth taking; the
             // two interstitials are questions, and the honest answer to a
@@ -1704,7 +2015,7 @@ class UsageAccessibilityService : AccessibilityService() {
 
         removeOverlay()
         overlayMode = mode
-        overlayCountdown = 5
+        overlayCountdown = if (withCountdown) 5 else 0
         overlayActive = true
         overlayChoices = null
 
@@ -1732,7 +2043,7 @@ class UsageAccessibilityService : AccessibilityService() {
         overlayView = root
 
         overlayHandler.removeCallbacks(overlayTick)
-        overlayHandler.post(overlayTick)
+        if (withCountdown) overlayHandler.post(overlayTick)
     }
 
     private fun canDrawOverlay(): Boolean =
@@ -1793,6 +2104,13 @@ class UsageAccessibilityService : AccessibilityService() {
         (value * resources.displayMetrics.density).toInt()
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (overlayActive && overlayMode == "accessibility_guard") {
+            if (event.keyCode == KeyEvent.KEYCODE_BACK ||
+                event.keyCode == KeyEvent.KEYCODE_HOME) {
+                removeOverlay()
+                return false
+            }
+        }
         if (overlayActive) {
             when (event.keyCode) {
                 KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_HOME -> return true
@@ -1821,6 +2139,8 @@ class UsageAccessibilityService : AccessibilityService() {
         recheckHandler.removeCallbacksAndMessages(null)
         deadlineHandler.removeCallbacksAndMessages(null)
         breakHandler.removeCallbacksAndMessages(null)
+        guardHandler.removeCallbacks(guardRearm)
+        guardHandler.removeCallbacks(guardUnlockClear)
         // Leave nothing on screen that the user cannot dismiss: a gate or a
         // reminder has no Flutter fallback and no auto-dismiss, so a view
         // surviving service death would be an overlay they cannot get rid of.
