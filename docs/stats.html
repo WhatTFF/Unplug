@@ -43,6 +43,8 @@
   .unit { display: inline-block; margin-left: 8px; color: var(--muted); font-size: clamp(1rem, 3vw, 1.4rem); font-weight: 600; letter-spacing: -0.01em; }
   .lede { color: var(--muted); max-width: 62ch; margin: 12px 0 0; }
   .lede strong { color: var(--text); font-weight: 600; }
+  .all-time { color: var(--muted); margin: 18px 0 0; font-size: 1.05rem; }
+  .all-time strong { color: var(--text); font-weight: 700; }
   .updated { color: var(--muted-2); font-size: 0.86rem; margin: 14px 0 0; }
   section { padding: 34px 0; border-top: 1px solid var(--line); }
   h2 { font-size: 1.1rem; margin: 0 0 6px; letter-spacing: -0.01em; }
@@ -90,6 +92,7 @@
     <div class="eyebrow">Unplug tracker</div>
     <h1><span id="active-count">—</span><span class="unit" id="active-unit">active users</span></h1>
     <p class="lede">Devices that opened Unplug in the last <strong id="window-days">7</strong> days. Only devices running versions with the opt-out active-user ping are counted.</p>
+    <p class="all-time"><strong id="all-time-count">—</strong> <span id="all-time-label">unique devices all time</span> · same device counted once across versions</p>
     <p class="updated" id="updated">Loading live stats…</p>
   </section>
 
@@ -116,6 +119,7 @@
   var API_URL = 'https://unplug-tracker.emin-by.workers.dev/public-stats';
   var activeCount = document.getElementById('active-count');
   var activeUnit = document.getElementById('active-unit');
+  var allTimeCount = document.getElementById('all-time-count');
   var windowDays = document.getElementById('window-days');
   var updated = document.getElementById('updated');
   var versionsEl = document.getElementById('versions');
@@ -257,6 +261,7 @@
         var days = Number(data && data.activeWindowDays) || 7;
         activeCount.textContent = String(users);
         activeUnit.textContent = plural(users, 'active user', 'active users');
+        allTimeCount.textContent = String(Number(data && data.allTimeUsers) || 0);
         windowDays.textContent = String(days);
         if (data && data.generatedAt) {
           var when = new Date(data.generatedAt);

@@ -8,6 +8,11 @@ CREATE TABLE IF NOT EXISTS devices (
 
 CREATE INDEX IF NOT EXISTS idx_devices_last_seen ON devices(last_seen);
 
+CREATE TABLE IF NOT EXISTS unique_devices (
+  device_hash TEXT PRIMARY KEY,
+  first_seen INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS device_daily (
   device_hash TEXT NOT NULL,
   day TEXT NOT NULL,

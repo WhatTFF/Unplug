@@ -27,7 +27,8 @@ quality:
 - Cloud sync, backup services, or any server that stores app usage, limits,
   groups, or personal data. The one server exception is the opt-out active-user
   ping in `lib/services/active_user_tracker.dart` + `worker/`: it stores only a
-  scrambled device hash, last-seen time and app version.
+  scrambled device hash, first/last-seen times, app version and a long-lived
+  presence row for the all-time unique-device count.
 - Third-party analytics, telemetry or crash-reporting SDKs, advertising, tracking
   pixels, data brokers, or "anonymous" usage stats. The only active-user signal
   allowed is the existing ping, and it must stay opt-out in Settings.

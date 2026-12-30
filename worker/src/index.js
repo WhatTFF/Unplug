@@ -8,6 +8,7 @@
 // and only the digest is written to D1. One row per digest keeps a device
 // counted once across app opens, updates and reinstallations. A deleted app
 // stops pinging, so it leaves the active count after ACTIVE_WINDOW_DAYS (7).
+// unique_devices keeps the same digest for the all-time unique device count.
 
 const ACTIVE_WINDOW_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -116,6 +117,11 @@ async function handlePing(request, env) {
            version_code = excluded.version_code`,
       ).bind(deviceHash, now, now, version, versionCode),
       env.DB.prepare(
+        `INSERT INTO unique_devices (device_hash, first_seen)
+         VALUES (?1, ?2)
+         ON CONFLICT(device_hash) DO NOTHING`,
+      ).bind(deviceHash, now),
+      env.DB.prepare(
         `INSERT INTO device_daily (device_hash, day, version, version_code)
          VALUES (?1, ?2, ?3, ?4)
          ON CONFLICT(device_hash, day) DO UPDATE SET
@@ -182,6 +188,9 @@ async function buildStats(env, days) {
     )
       .bind(since)
       .first();
+    const allTime = await env.DB.prepare(
+      'SELECT COUNT(*) AS total FROM unique_devices',
+    ).first();
     const versions = await env.DB.prepare(
       `SELECT version, version_code, COUNT(*) AS users
        FROM devices
@@ -206,6 +215,7 @@ async function buildStats(env, days) {
       payload: {
         activeWindowDays: ACTIVE_WINDOW_DAYS,
         activeUsers: Number(active?.active ?? 0),
+        allTimeUsers: Number(allTime?.total ?? 0),
         versions: versions.results ?? [],
         daily: daily.results ?? [],
         generatedAt: new Date(now).toISOString(),
@@ -229,7 +239,8 @@ async function prune(env) {
   const now = Date.now();
   // Keep the hashed device row for 30 days so a returning device keeps its
   // identity while active, but don't retain it forever. Daily rollups stay
-  // compact and are only used in aggregate.
+  // compact and are only used in aggregate. unique_devices is intentionally
+  // not pruned: its only purpose is the all-time unique device count.
   const deviceCutoff = now - 30 * DAY_MS;
   const dailyCutoff = new Date(now - 60 * DAY_MS).toISOString().slice(0, 10);
   try {
