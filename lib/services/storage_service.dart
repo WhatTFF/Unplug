@@ -86,6 +86,8 @@ class StorageService {
       'active_tracker_notice_shown';
   static const String _activeTrackerLastPingDayKey =
       'active_tracker_last_ping_day';
+  static const String _activeTrackerLastPingVersionKey =
+      'active_tracker_last_ping_version';
 
   bool get activeTrackerEnabled =>
       _prefs?.getBool(_activeTrackerEnabledKey) ?? true;
@@ -105,8 +107,13 @@ class StorageService {
   String? get activeTrackerLastPingDay =>
       _prefs?.getString(_activeTrackerLastPingDayKey);
 
-  Future<void> markActiveTrackerPinged(String day) async {
+  /// Full app version (`name+build`) of the last successful ping.
+  String? get activeTrackerLastPingVersion =>
+      _prefs?.getString(_activeTrackerLastPingVersionKey);
+
+  Future<void> markActiveTrackerPinged(String day, String version) async {
     await _prefs?.setString(_activeTrackerLastPingDayKey, day);
+    await _prefs?.setString(_activeTrackerLastPingVersionKey, version);
   }
 
   // ─── Bonus reward seconds ───────────────────────────────────────────────

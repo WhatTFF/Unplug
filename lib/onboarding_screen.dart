@@ -225,7 +225,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with WidgetsBinding
                     SizedBox(height: 8),
                     Text(
                       '✓  App usage, groups and limits stay on this device.\n'
-                      '✓  One anonymous daily active ping (scrambled device ID + app version) — turn it off in Settings.\n'
+                      '✓  One anonymous active ping at most per day, plus one after an update (scrambled device ID + app version) — turn it off in Settings.\n'
                       '✓  Fully open-source — inspect the code anytime.',
                       style: TextStyle(color: Colors.white70, height: 1.6, fontSize: 14),
                     ),

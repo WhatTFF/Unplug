@@ -14,7 +14,8 @@ typedef PingSender = Future<bool> Function(
   Duration timeout,
 );
 
-/// Anonymous "still active" ping, one per day at most.
+/// Anonymous "still active" ping, at most once per day, plus one immediately
+/// after an app version update.
 ///
 /// The server keeps one row per scrambled device ID and updates its last-seen
 /// time. Reopening the app ten times, or reinstalling it on the same phone,
@@ -81,7 +82,10 @@ class ActiveUserTracker {
 
     final now = debugNow();
     final day = localDay(now);
-    if (storage.activeTrackerLastPingDay == day) return;
+    if (storage.activeTrackerLastPingDay == day &&
+        storage.activeTrackerLastPingVersion == AppVersion.full) {
+      return;
+    }
     if (_inFlight) return;
 
     final endpoint = (debugEndpoint ?? configuredEndpoint).trim();
@@ -109,7 +113,7 @@ class ActiveUserTracker {
       final send = debugPingSender ?? _postPing;
       final ok = await send(uri, payload, requestTimeout);
       if (ok) {
-        await storage.markActiveTrackerPinged(day);
+        await storage.markActiveTrackerPinged(day, AppVersion.full);
       }
     } catch (e) {
       // The ping is best-effort by design. A dead network must never affect

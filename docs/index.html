@@ -555,12 +555,13 @@
         </div>
         <div class="card">
           <h3>One opt-out active ping</h3>
-          <p>Once a day when you use Unplug, it can send a scrambled Android device ID plus the
-          app version to a small Cloudflare Worker, so the developer can count active devices in
-          the last 7 days per version and all-time unique devices (the scrambled ID is kept for
-          that all-time count; different versions on the same phone are still one device). No app
-          usage, blocked apps or IP addresses are stored, and reinstall on the same phone is not
-          counted twice. Turn it off in Settings → Active User Tracking.</p>
+          <p>At most once a day when you use Unplug — plus once after an app update — it can send
+          a scrambled Android device ID plus the app version to a small Cloudflare Worker, so the
+          developer can count active devices in the last 7 days per version and all-time unique
+          devices (the scrambled ID is kept for that all-time count; different versions on the
+          same phone are still one device). No app usage, blocked apps or IP addresses are stored,
+          and reinstall on the same phone is not counted twice. Turn it off in Settings → Active
+          User Tracking.</p>
         </div>
         <div class="card">
           <h3>Nothing else</h3>

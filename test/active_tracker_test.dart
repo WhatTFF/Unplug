@@ -90,6 +90,22 @@ void main() {
     expect(storage.activeTrackerLastPingDay, '2026-12-21');
   });
 
+  test('a new app version pings once more on the same day', () async {
+    await storage.setActiveTrackerNoticeShown();
+    final now = DateTime(2026, 12, 20, 10);
+    ActiveUserTracker.debugNow = () => now;
+    await storage.markActiveTrackerPinged('2026-12-20', '0.0.1+1');
+
+    await tracker.recordActivity();
+    await tracker.recordActivity();
+
+    expect(requests, hasLength(1));
+    expect(requests.single.payload['version'], AppVersion.name);
+    expect(requests.single.payload['version_code'], AppVersion.buildNumber);
+    expect(storage.activeTrackerLastPingDay, '2026-12-20');
+    expect(storage.activeTrackerLastPingVersion, AppVersion.full);
+  });
+
   test('a failed ping does not mark the day and retries after the backoff',
       () async {
     await storage.setActiveTrackerNoticeShown();

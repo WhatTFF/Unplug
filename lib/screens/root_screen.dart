@@ -94,9 +94,9 @@ class _RootScreenState extends State<RootScreen> {
         content: const Text(
           'Unplug now counts active devices so it can see how many people '
           'still use each version.\n\n'
-          'Once a day it sends one anonymous ping: a scrambled Android device '
-          'ID and the app version. No app usage, blocked apps or personal '
-          'data is sent.\n\n'
+          'At most once a day, plus once after an app update, it sends one '
+          'anonymous ping: a scrambled Android device ID and the app '
+          'version. No app usage, blocked apps or personal data is sent.\n\n'
           'You can turn this off any time in Settings → Active User Tracking.',
         ),
         actions: [

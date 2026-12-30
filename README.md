@@ -41,7 +41,7 @@ It does that in a way that doesn't make you uninstall it. When you're out, you g
 
 The difference from apps like this that you hate: it doesn't delete anything, and it doesn't nuke an app for being open. It blocks the *tab* that actually eats your life — Shorts, Reels, Spotlight, Stories — and leaves the rest of the app alone.
 
-**Your app usage stays on your phone.** No account, no sign-up, no cloud, no analytics SDKs. Unplug sends two things to the network: a check for whether a newer version exists, and one anonymous daily "still active" ping (a scrambled Android device ID plus app version) that you can turn off in Settings.
+**Your app usage stays on your phone.** No account, no sign-up, no cloud, no analytics SDKs. Unplug sends two things to the network: a check for whether a newer version exists, and an anonymous "still active" ping (at most once a day, plus one after an app update; a scrambled Android device ID plus app version) that you can turn off in Settings.
 
 ---
 
@@ -244,7 +244,7 @@ Your app usage is on your phone. That's the whole story, but concretely:
 - Groups, limits, usage history and bonus time live in local storage on the device
 - Enforcement runs entirely on-device and reads those same local values
 - **Update checks fetch** the GitHub Releases API and the raw `VERSION` file, and the release APK itself when you tap the update banner. Nothing about your usage, your groups, or you is in any of those requests.
-- **Active-user ping (on by default, opt out in Settings → Active User Tracking):** when you use Unplug — open it, resume it, hit a block screen or pass the open gate — it sends at most one ping per day to a small Cloudflare Worker. The ping contains the Android device ID (which the Worker scrambles with a server-side secret before storing), the app version name and the version code. The server stores the scrambled ID, first/last-seen times and app version to count distinct devices active in the last 7 days per version and all-time unique devices (the scrambled ID is kept for that all-time count; different versions on the same phone are still one device). It never stores app usage, blocked apps, groups, IP addresses or personal data. Reinstalling on the same phone keeps the same device count; a deleted app stops pinging and drops out of the active count after 7 days.
+- **Active-user ping (on by default, opt out in Settings → Active User Tracking):** when you use Unplug — open it, resume it, hit a block screen or pass the open gate — it sends at most one ping per day, plus one immediately after an app update, to a small Cloudflare Worker. The ping contains the Android device ID (which the Worker scrambles with a server-side secret before storing), the app version name and the version code. The server stores the scrambled ID, first/last-seen times and app version to count distinct devices active in the last 7 days per version and all-time unique devices (the scrambled ID is kept for that all-time count; different versions on the same phone are still one device). It never stores app usage, blocked apps, groups, IP addresses or personal data. Reinstalling on the same phone keeps the same device count; a deleted app stops pinging and drops out of the active count after 7 days.
 - No accounts, no analytics SDKs, no crash reporting, no ad tracking
 
 If you don't believe that, it's searchable: grep the repo for `HttpClient`, `http`, and `WebView` and follow every call. Network I/O is in `lib/services/update_checker.dart`, `lib/services/apk_downloader.dart`, `lib/services/active_user_tracker.dart` and the Worker in `worker/` — nothing else sends anything outward.
@@ -335,7 +335,7 @@ lib/
 │   ├── storage_service.dart        Local storage, bonus and limit maths
 │   ├── statistics_service.dart     Aggregates the local screen-time history
 │   ├── update_checker.dart         GitHub check, throttle, cache, fallback
-│   ├── active_user_tracker.dart    Opt-out anonymous daily active ping
+│   ├── active_user_tracker.dart    Opt-out anonymous active ping (daily + updates)
 │   ├── usage_tracker.dart          Usage stats for the dashboard numbers
 │   ├── reward_gate.dart            The wait timer
 │   ├── settings_gate.dart          Which direction of a change needs a challenge

@@ -456,8 +456,9 @@ class _SettingsScreenState extends State<SettingsScreen>
                       iconColor: const Color(0xFF5E5CE6),
                       title: 'Active User Tracking',
                       subtitle: _activeTrackerEnabled
-                          ? 'Sends one anonymous daily ping: scrambled device '
-                              'ID and app version only'
+                          ? 'Anonymous ping at most once a day, plus one after '
+                              'updates: scrambled device ID and app version '
+                              'only'
                           : 'Off — no active-user pings are sent',
                       subtitleColor:
                           _activeTrackerEnabled ? null : const Color(0xFF30D158),
